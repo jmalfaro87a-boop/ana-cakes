@@ -485,7 +485,7 @@ function renderMine(){
 if(!SB.url)try{unlocked=sessionStorage.getItem('ac-pin')==='1'}catch(e){}
 $('#pinForm').onsubmit=async e=>{e.preventDefault();
  if(sb){$('#pinErr').textContent='Entrando…';const{error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#pin').value});
-  if(error||!await isAdmin()){if(!error)await sb.auth.signOut();return $('#pinErr').textContent=error?'Correo o contraseña incorrectos.':'Esta cuenta no es administradora.'}
+  if(error||!await isAdmin()){if(!error)await sb.auth.signOut();return $('#pinErr').textContent=error?(/invalid login/i.test(error.message)?'Correo o contraseña incorrectos.':'No se pudo entrar: '+error.message+(error.status?' ('+error.status+')':'')):'Esta cuenta no es administradora.'}
   unlocked=true;$('#pinErr').textContent='';$('#pin').value='';$('#pinBox').hidden=true;startAdmin();route();return}
  if($('#pin').value===PIN){unlocked=true;try{sessionStorage.setItem('ac-pin','1')}catch(x){}$('#pinBox').hidden=true;$('#pin').value='';checkNew();route()}else $('#pinErr').textContent='PIN incorrecto.'};
 function route(){const h=location.hash,a=h==='#admin',c=h==='#mis-pedidos',t=!a&&!c;
