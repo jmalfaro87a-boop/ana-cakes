@@ -74,6 +74,12 @@ create policy customers_admin on customers for all using (is_admin()) with check
 create policy orders_admin    on orders    for all using (is_admin()) with check (is_admin());
 create policy admins_self     on admins    for select using (user_id = auth.uid());
 
+-- ---------- Permisos de tabla (las reglas RLS de arriba limitan qué filas) ----------
+revoke all on products, customers, orders, admins from anon, authenticated;
+grant select on products to anon, authenticated;
+grant select, insert, update, delete on products, customers, orders to authenticated;
+grant select on admins to authenticated;
+
 -- ---------- Hacer un pedido (clientes y administradores) ----------
 create or replace function place_order(
   p_name text, p_phone text, p_date date, p_items jsonb,

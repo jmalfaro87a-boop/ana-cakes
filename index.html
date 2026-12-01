@@ -180,7 +180,7 @@ textarea{min-height:80px;resize:vertical}
   <section id="tCli" hidden><div class="filters"><input id="qc" type="search" placeholder="Buscar cliente por nombre o teléfono" aria-label="Buscar clientes"></div><div id="cliList"></div></section>
   <section id="tProd" hidden><p class="sub">Lo que falta hornear o entregar, agrupado por fecha deseada.</p><div id="prodList"></div></section>
   <div id="mode"></div>
-  <p style="text-align:center;margin:24px 0 0"><button class="btn" id="adminOut">Cerrar sesión de administración</button></p>
+  <p class="oa" style="justify-content:center;margin:24px 0 0"><button class="btn" id="pwOpen" hidden>Cambiar contraseña</button><button class="btn" id="adminOut">Cerrar sesión de administración</button></p>
 </main>
 
 <footer class="foot wrap">
@@ -198,6 +198,14 @@ textarea{min-height:80px;resize:vertical}
 </form></div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+
+<div class="modal" id="pwBox" hidden><form class="panel" id="pwForm">
+  <h2 class="script" style="font-size:36px">Cambiar contraseña</h2>
+  <label>Nueva contraseña<input id="pw1" type="password" autocomplete="new-password" minlength="8"></label>
+  <label>Repítela<input id="pw2" type="password" autocomplete="new-password"></label>
+  <div class="err" id="pwErr"></div>
+  <div class="oa" style="justify-content:center"><button type="button" class="btn" id="pwNo">Cancelar</button><button class="btn pri" type="submit">Guardar</button></div>
+</form></div>
 
 <div class="modal" id="cfBox" hidden><div class="panel">
   <p id="cfMsg"></p>
@@ -219,7 +227,7 @@ const PHONES=['50686030187','50660510170'];
 const PIN='1225';
 /* Versión pública: pega aquí la URL y la clave pública (anon) de tu proyecto de Supabase.
    Vacío = modo prototipo (base de datos de claude.ai o modo de prueba local). */
-const SB={url:'',key:''};
+const SB={url:'https://zgiifotimbfthbccyhmu.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpnaWlmb3RpbWJmdGhiY2N5aG11Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwODYzMDIsImV4cCI6MjExMTY2MjMwMn0.AV_MmI2hMUBsojQca8VMSmpDCl8dJOiXYnc6L7-BCcA'};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'₡'+Math.round(n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
@@ -270,9 +278,9 @@ function setCust(a){customers=a;renderAdmin()}
 function startDemo(msg){demo=true;db=null;setCust(Object.entries(lsGet(LS+'-c',{})).map(([id,v])=>({id,...v})));setOrders(lsLoad());$('#mode').innerHTML=`<div class="banner">${esc(msg)}</div>`}
 (async()=>{
  if(SB.url){
-  try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');sb=window.supabase.createClient(SB.url,SB.key)}
+  try{await loadScript('supabase.min.js');sb=window.supabase.createClient(SB.url,SB.key)}
   catch(e){$('#mode').innerHTML='<div class="banner">No se pudo conectar con el servidor. Revisa tu conexión.</div>';return}
-  $('#emailRow').hidden=false;$('#pinLbl').textContent='Contraseña';$('#pin').inputMode='text';$('#pin').autocomplete='current-password';
+  $('#emailRow').hidden=false;$('#pwOpen').hidden=false;$('#pinLbl').textContent='Contraseña';$('#pin').inputMode='text';$('#pin').autocomplete='current-password';
   const{data}=await sb.auth.getSession();
   if(data.session&&await isAdmin()){unlocked=true;startAdmin()}
   loaded=true;route();return}
@@ -485,6 +493,14 @@ function route(){const h=location.hash,a=h==='#admin',c=h==='#mis-pedidos',t=!a&
  if(c){renderMine();refreshMine();scrollTo(0,0)}
  $('#pinBox').hidden=!(a&&!unlocked);if(a&&!unlocked)setTimeout(()=>$('#pin').focus(),50);if(a)renderAdmin()}
 addEventListener('hashchange',route);
+$('#pwOpen').onclick=()=>{$('#pw1').value=$('#pw2').value='';$('#pwErr').textContent='';$('#pwBox').hidden=false;$('#pw1').focus()};
+$('#pwNo').onclick=()=>{$('#pwBox').hidden=true};
+$('#pwForm').onsubmit=async e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;
+ if(a.length<8)return $('#pwErr').textContent='Usa al menos 8 caracteres.';
+ if(a!==b)return $('#pwErr').textContent='Las contraseñas no coinciden.';
+ $('#pwErr').textContent='Guardando…';const{error}=await sb.auth.updateUser({password:a});
+ if(error)return $('#pwErr').textContent='No se pudo cambiar: '+error.message;
+ $('#pwBox').hidden=true;const t=$('#toast');t.innerHTML='<b>Contraseña actualizada</b><span>Úsala la próxima vez que entres.</span>';t.hidden=false;setTimeout(()=>t.hidden=true,4000)};
 $('#adminOut').onclick=async()=>{if(sb)await sb.auth.signOut();try{sessionStorage.removeItem('ac-pin')}catch(e){}unlocked=false;if(sb){orders=[];customers=[]}location.hash='#tienda';route()};
 mountForm($('#formBox'),false);mountForm($('#formAdmin'),true);route();
 }
