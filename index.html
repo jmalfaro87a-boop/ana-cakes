@@ -261,6 +261,7 @@ const itemsTxt=it=>PRODS.filter(p=>+it[p.k]>0).map(p=>`${it[p.k]} × ${p.n}${p.k
 const fph=v=>{const d=String(v||'').replace(/\D/g,'').slice(-8);return d.length===8?d.slice(0,4)+' '+d.slice(4):String(v||'')};
 const p8=v=>String(v||'').replace(/\D/g,'').slice(-8);
 const ftime=s=>s?new Date(s).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const CONTACTS='contacts' in navigator&&'ContactsManager' in window;
 const code=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint32Array(4));return 'AC-'+[...r].map(x=>A[x%A.length]).join('')};
 
 /* ---------- datos: db compartida, o modo demo local ---------- */
@@ -352,6 +353,7 @@ function mountForm(box,admin){
  const f=id=>box.querySelector('[data-f='+id+']');
  box.innerHTML=`<form class="form" novalidate>
   ${admin?`<h2 class="script" style="font-size:40px">Nuevo pedido manual</h2><div class="grid" data-f="items"></div>`:''}
+  ${admin&&CONTACTS?'<button type="button" class="btn" data-f="pick" style="justify-self:start">Elegir de mis contactos</button>':''}
   <div class="row2"><label>Nombre<input data-f="name" autocomplete="name" required></label>
   <label>Teléfono<input data-f="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="8888 8888" required></label></div>
   <label>Fecha deseada de retiro<input data-f="date" type="date" min="${today()}" required></label>
@@ -375,6 +377,13 @@ function mountForm(box,admin){
   f('sum').innerHTML=lines.length?lines.map(p=>`<div><span>${st.it[p.k]} × ${p.n}${p.k==='u'?'':' '+p.w}</span><span>${money(st.it[p.k]*p.p)}</span></div>`).join('')+`<div class="tot"><span>Total</span><span>${money(totalOf(st.it))}</span></div>`:`<span class="note">${admin?'Agrega productos arriba.':'Agrega al menos un queque arriba.'}</span>`}
  payNote();sum();
  const me=lsGet('ac-me',null);if(!admin&&me){f('name').value=me.name||'';f('phone').value=me.phone||''}
+ if(admin&&CONTACTS)f('pick').onclick=async()=>{const err=f('err');err.textContent='';
+  try{const[c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(!c)return;
+   const name=(c.name||[])[0]||'';const tels=(c.tel||[]).map(t=>String(t).replace(/\D/g,'')).filter(t=>t.length>=8);
+   const tel=tels.find(t=>t.length===8||t.startsWith('506'))||tels[0]||'';
+   if(name)f('name').value=name;if(tel){f('phone').value=fph(tel.slice(-8));f('phone').dispatchEvent(new Event('change'))}
+   if(!tel)err.textContent='Ese contacto no tiene un teléfono de 8 dígitos; escríbelo a mano.'}
+  catch(x){err.textContent='No se pudo abrir los contactos. Revisa que Chrome tenga permiso.'}};
  f('phone').addEventListener('change',()=>{const c=customers.find(c=>c.id===p8(f('phone').value));if(c&&!f('name').value.trim())f('name').value=c.name||''});
  box.querySelector('form').onsubmit=async e=>{e.preventDefault();const err=f('err');err.textContent='';
   const name=f('name').value.trim(),phone=f('phone').value.trim(),date=f('date').value;
