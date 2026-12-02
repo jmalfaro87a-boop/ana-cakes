@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ana Cakes · Pedidos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f130c">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ana Cakes">
 <meta name="description" content="Queques navideños hechos en casa por Ana Cakes. Haz tu pedido en línea y recoge en casa.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ana Cakes">
@@ -536,6 +543,7 @@ $('#pwForm').onsubmit=async e=>{e.preventDefault();const a=$('#pw1').value,b=$('
  $('#pwBox').hidden=true;const t=$('#toast');t.innerHTML='<b>Contraseña actualizada</b><span>Úsala la próxima vez que entres.</span>';t.hidden=false;setTimeout(()=>t.hidden=true,4000)};
 $('#adminOut').onclick=async()=>{if(sb)await sb.auth.signOut();try{sessionStorage.removeItem('ac-pin')}catch(e){}unlocked=false;if(sb){orders=[];customers=[]}location.hash='#tienda';route()};
 mountForm($('#formBox'),false);mountForm($('#formAdmin'),true);route();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
