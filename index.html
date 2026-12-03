@@ -142,6 +142,11 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .bar b{text-align:right}
 .empty{text-align:center;color:var(--mute);padding:30px}
 .banner{background:#3d2a12;border:1px solid var(--gold2);color:var(--gold);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:14px}
+.okpop{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);z-index:40;padding:16px}
+.okcard{background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:24px 28px;display:grid;justify-items:center;gap:8px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:320px}
+.okcard b{font-size:20px}.okcard span{opacity:.8;font-size:14px}
+.okic{width:60px;height:60px;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;font-weight:900;display:grid;place-items:center}
+.okpop.show .okcard{animation:okin .25s ease-out}@keyframes okin{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:20}
 .modal .panel{max-width:380px;width:100%;text-align:center;display:grid;gap:14px}
 [hidden]{display:none!important}
@@ -247,6 +252,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 
 <div class="toast" id="toast" role="status" hidden></div>
 
+<div id="okPop" class="okpop" hidden role="status" aria-live="assertive"><div class="okcard"><div class="okic">✓</div><b>¡Pedido registrado con éxito!</b><span id="okPopTxt"></span></div></div>
 <div class="modal" id="seBox" hidden><form class="panel" id="seForm" style="text-align:left">
   <h2 class="script" style="font-size:36px;text-align:center">Nuevo vendedor</h2>
   <label>Nombre<input id="seName" autocomplete="off" placeholder="Nombre y apellido"></label>
@@ -463,11 +469,14 @@ function mountForm(box,admin){
   const o={code:code(),name,phone,date,items:{...st.it},total:totalOf(st.it),pay:st.pay,paid:admin?f('paid').checked:false,status:'pendiente',notes:f('notes').value.trim(),seller:admin&&f('seller').value!=='__otro'?f('seller').value:'',src:admin?'manual':'web',at:new Date().toISOString()};
   if(admin)lsSet('ac-seller',o.seller);f('go').disabled=true;
   let saved;try{saved=await store.add(o)||o}catch(x){f('go').disabled=false;return err.textContent='No se pudo guardar el pedido'+(x&&x.message&&sb?': '+x.message:'')+'. Intenta de nuevo.'}
-  f('go').disabled=false;
+  f('go').disabled=false;okPop(saved,admin);
   if(admin){mountForm(box,true);showTab('lista')}else{lsSet('ac-me',{phone:saved.phone,name:saved.name,code:saved.code});mineFetched=false;showOk(saved)}
  };
 }
 
+let okT=0;
+function okPop(o,admin){const b=$('#okPop');$('#okPopTxt').textContent=(admin?'Pedido de '+o.name:'Gracias, '+o.name.split(' ')[0])+' · '+(o.code||'');
+ b.hidden=false;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(okT);okT=setTimeout(()=>{b.hidden=true;b.classList.remove('show')},1000)}
 function showOk(o){
  const msg=`¡Hola Ana Cakes! Acabo de hacer el pedido ${o.code}:\n${itemsTxt(o.items)}\nTotal: ${money(o.total)}\nRetiro: ${fdate(o.date)}\nPago: ${o.pay==='sinpe'?'SINPE Móvil':'Efectivo'}\nNombre: ${o.name}`;
  const ok=$('#okBox');ok.hidden=false;$('#formBox').hidden=true;
