@@ -45,6 +45,7 @@ create table if not exists orders (
   notified     jsonb not null default '{}'::jsonb    -- avisos de WhatsApp enviados por estado
 );
 create index if not exists orders_phone_idx on orders(phone);
+alter table orders add column if not exists seller text not null default '';
 create index if not exists orders_date_idx  on orders(pickup_date);
 
 -- Administradores (usuarios de Supabase Auth autorizados)

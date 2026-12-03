@@ -103,6 +103,7 @@ button.stat{text-align:left;font:inherit;color:inherit;cursor:pointer}button.sta
 .stat span{font-size:13px;color:var(--mute)}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .filters input{flex:1 1 200px}
+.sel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.sel input{flex:1;min-height:38px;padding:6px 10px}
 .ord{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold2);border-radius:14px;padding:14px 16px;margin-bottom:12px;display:grid;gap:8px}
 .ord[data-s=pendiente]{border-left-color:var(--gold)}.ord[data-s=horno]{border-left-color:#e07a2e}.ord[data-s=listo]{border-left-color:var(--green)}.ord[data-s=entregado]{border-left-color:#6b5a4a;opacity:.75}
 .ord[data-s=confirmado]{border-left-color:#5aa0d6}.ord[data-s=cancelado]{border-left-color:var(--red);opacity:.6}
@@ -204,12 +205,12 @@ button.stat{text-align:left;font:inherit;color:inherit;cursor:pointer}button.sta
   <div class="stats" id="stats"></div>
   <section id="tLista">
     <div class="filters">
-      <input id="q" type="search" placeholder="Buscar por nombre, teléfono o código" aria-label="Buscar pedidos">
+      <input id="q" type="search" placeholder="Buscar por nombre, teléfono, código o vendedor" aria-label="Buscar pedidos">
       <select id="fS" aria-label="Filtrar por estado" hidden><option value="activos">Activos</option><option value="todos">Todos</option><option value="pendiente">Recibido</option><option value="confirmado">En firme</option><option value="horno">En horno</option><option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option><option value="debe">Por cobrar</option><option value="pagados">Pagados</option><option value="aviso">Sin avisar al cliente</option></select>
     </div>
     <div class="fchips" id="fChips" role="group" aria-label="Filtrar por estado"></div>
     <div id="paySum"></div>
-    <div id="list"></div>
+    <div id="list"></div><datalist id="sellers"></datalist>
   </section>
   <section id="tNuevo" hidden><div class="panel" id="formAdmin"></div></section>
   <section id="tCli" hidden><div class="filters"><input id="qc" type="search" placeholder="Buscar cliente por nombre o teléfono" aria-label="Buscar clientes"></div><div id="cliList"></div></section>
@@ -296,9 +297,9 @@ const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){r
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const custOf=(c,o)=>({name:o.name,phone:o.phone,since:(c&&c.since)||o.at,last:o.at});
 const pre=(o,p)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[p+k,v]));
-const fromRow=r=>({id:r.code,code:r.code,name:r.name,phone:r.phone,date:r.pickup_date,items:r.items||{},total:r.total,pay:r.pay,paid:r.paid,paidAt:r.paid_at,status:r.status,notes:r.notes,src:r.src,at:r.created_at,_log:r.log||{},_n:r.notified||{},...pre(r.log,'t_'),...pre(r.notified,'n_')});
+const fromRow=r=>({id:r.code,code:r.code,name:r.name,phone:r.phone,date:r.pickup_date,items:r.items||{},total:r.total,pay:r.pay,paid:r.paid,paidAt:r.paid_at,status:r.status,notes:r.notes,seller:r.seller||'',src:r.src,at:r.created_at,_log:r.log||{},_n:r.notified||{},...pre(r.log,'t_'),...pre(r.notified,'n_')});
 function toPatch(o,p){const u={};for(const[k,v]of Object.entries(p)){
- if(k==='status'||k==='paid')u[k]=v;else if(k==='paidAt')u.paid_at=v;
+ if(k==='status'||k==='paid'||k==='seller')u[k]=v;else if(k==='paidAt')u.paid_at=v;
  else if(k.startsWith('t_'))u.log={...(u.log||o._log),[k.slice(2)]:v};
  else if(k.startsWith('n_'))u.notified={...(u.notified||o._n),[k.slice(2)]:v}}return u}
 let refT=0;const openDays=new Set();
@@ -312,7 +313,8 @@ const loadScript=src=>new Promise((ok,ko)=>{const s=document.createElement('scri
 const store={
  async add(o){const id=o.code,ph=p8(o.phone);
   if(sb){const{data,error}=await sb.rpc('place_order',{p_name:o.name,p_phone:o.phone,p_date:o.date,p_items:o.items,p_pay:o.pay,p_notes:o.notes,p_src:o.src});
-   if(error)throw error;const r=fromRow(data);if(o.paid&&unlocked){await sb.from('orders').update({paid:true,paid_at:new Date().toISOString()}).eq('code',r.code);r.paid=true}
+   if(error)throw error;const r=fromRow(data);const up={};if(o.paid)up.paid=true,up.paid_at=new Date().toISOString();if(o.seller)up.seller=o.seller;
+   if(unlocked&&Object.keys(up).length){const u=await sb.from('orders').update(up).eq('code',r.code);if(!u.error)Object.assign(r,{paid:!!o.paid,seller:o.seller||''})}
    if(unlocked)refresh();return r}
   if(db){await db.collection('orders').doc(id).set(o);
    try{const r=db.collection('customers').doc(ph);const g=await r.get();await r.set(custOf(g.exists?g.data():null,o))}catch(e){}}
@@ -394,7 +396,8 @@ function mountForm(box,admin){
   <div><div class="note" style="font-weight:700;margin-bottom:6px">Forma de pago</div>
    <div class="chips"><button type="button" class="chip" data-pay="sinpe" aria-pressed="true">SINPE Móvil</button><button type="button" class="chip" data-pay="efectivo" aria-pressed="false">Efectivo</button></div>
    <p class="note" data-f="payNote"></p></div>
-  ${admin?`<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-f="paid" style="width:22px;min-height:22px"> Ya pagó</label>`:''}
+  ${admin?`<label>Vendedor<input data-f="seller" list="sellers" autocomplete="off" placeholder="¿Quién hizo la venta?"></label>
+  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-f="paid" style="width:22px;min-height:22px"> Ya pagó</label>`:''}
   <label>Notas (opcional)<textarea data-f="notes" placeholder="Ej.: es para regalo, sin nueces…"></textarea></label>
   <div class="sum" data-f="sum"></div>
   <div class="err" data-f="err"></div>
@@ -410,6 +413,7 @@ function mountForm(box,admin){
  function sum(){const lines=PRODS.filter(p=>st.it[p.k]>0);
   f('sum').innerHTML=lines.length?lines.map(p=>`<div><span>${st.it[p.k]} × ${p.n}${p.k==='u'?'':' '+p.w}</span><span>${money(st.it[p.k]*p.p)}</span></div>`).join('')+`<div class="tot"><span>Total</span><span>${money(totalOf(st.it))}</span></div>`:`<span class="note">${admin?'Agrega productos arriba.':'Agrega al menos un queque arriba.'}</span>`}
  payNote();sum();
+ if(admin)f('seller').value=lsGet('ac-seller','');
  const me=lsGet('ac-me',null);if(!admin&&me){f('name').value=me.name||'';f('phone').value=me.phone||''}
  if(admin&&CONTACTS)f('pick').onclick=async()=>{const err=f('err');err.textContent='';
   try{const[c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(!c)return;
@@ -426,8 +430,8 @@ function mountForm(box,admin){
   if(phone.replace(/\D/g,'').length<8)return err.textContent='Escribe un teléfono válido de 8 dígitos.',f('phone').focus();
   if(!date)return err.textContent='Elige la fecha deseada de retiro.',f('date').focus();
   if(date<today())return err.textContent='La fecha no puede ser en el pasado.';
-  const o={code:code(),name,phone,date,items:{...st.it},total:totalOf(st.it),pay:st.pay,paid:admin?f('paid').checked:false,status:'pendiente',notes:f('notes').value.trim(),src:admin?'manual':'web',at:new Date().toISOString()};
-  f('go').disabled=true;
+  const o={code:code(),name,phone,date,items:{...st.it},total:totalOf(st.it),pay:st.pay,paid:admin?f('paid').checked:false,status:'pendiente',notes:f('notes').value.trim(),seller:admin?f('seller').value.trim():'',src:admin?'manual':'web',at:new Date().toISOString()};
+  if(admin)lsSet('ac-seller',o.seller);f('go').disabled=true;
   let saved;try{saved=await store.add(o)||o}catch(x){f('go').disabled=false;return err.textContent='No se pudo guardar el pedido'+(x&&x.message&&sb?': '+x.message:'')+'. Intenta de nuevo.'}
   f('go').disabled=false;
   if(admin){mountForm(box,true);showTab('lista')}else{lsSet('ac-me',{phone:saved.phone,name:saved.name,code:saved.code});mineFetched=false;showOk(saved)}
@@ -468,18 +472,20 @@ function renderAdmin(){
     ['pagados',money(sum(ok.filter(o=>o.paid))),'Cobrado'],['debe',money(sum(ok.filter(o=>!o.paid))),'Por cobrar']]
    .map(([f,v,l])=>`<button type="button" class="stat${tab==='lista'&&$('#fS').value===f?' on':''}" data-goto="${f}"><b>${v}</b><span>${l}</span></button>`).join('')}`;
  if(tab==='lista'){
-  const q=$('#q').value.trim().toLowerCase(),fs=$('#fS').value,match=o=>!q||[o.name,o.phone,o.code].join(' ').toLowerCase().includes(q);
+  const q=$('#q').value.trim().toLowerCase(),fs=$('#fS').value,match=o=>!q||[o.name,o.phone,o.code,o.seller].join(' ').toLowerCase().includes(q);
   const fn=(FIL.find(f=>f[0]===fs)||FIL[0])[2];
   $('#fChips').innerHTML=FIL.map(([k,lb,f])=>{const n=orders.filter(o=>f(o)&&match(o)).length;return `<button type="button" class="chip" data-f2="${k}" aria-pressed="${fs===k}">${lb}<span>${n}</span></button>`}).join('');
   let l=orders.filter(o=>fn(o)&&match(o));
   if(fs==='pagados'){l=l.slice().sort((a,b)=>(b.paidAt||'').localeCompare(a.paidAt||''));const by=k=>sum(l.filter(o=>o.pay===k));
    $('#paySum').innerHTML=l.length?`<div class="paysum"><span>Cobrado: <b class="price" style="font-size:20px">${money(sum(l))}</b></span><span class="note">SINPE Móvil ${money(by('sinpe'))}</span><span class="note">Efectivo ${money(by('efectivo'))}</span></div>`:''}
   else $('#paySum').innerHTML='';
+  $('#sellers').innerHTML=[...new Set(orders.map(o=>(o.seller||'').trim()).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
   $('#list').innerHTML=l.length?l.map(o=>`<article class="ord" data-s="${esc(o.status)}">
    <div class="oh"><strong>${esc(o.name)}</strong><span class="oa">${fresh.includes(o)?'<span class="tag new">Nuevo</span>':''}<span class="tag">${esc(o.code||o.id)} · ${o.src==='manual'?'Manual':'Web'}</span></span></div>
    <div>${esc(itemsTxt(o.items||{}))}</div>
    <div class="oh"><span>Retiro: <b>${esc(fdate(o.date))}</b></span><span class="price" style="font-size:20px">${money(o.total)}</span></div>
    <div class="note">Tel. ${esc(fph(o.phone))} · ${o.pay==='sinpe'?'SINPE Móvil':'Efectivo'} · Pedido el ${esc(ftime(o.at))}${o.notes?' · '+esc(o.notes):''}</div>
+   <label class="sel">Vendedor<input data-sel="${esc(o.id)}" list="sellers" autocomplete="off" value="${esc(o.seller||'')}" placeholder="Sin asignar"></label>
    <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado'+(o.paidAt?' · '+esc(ftime(o.paidAt)):''):'Pendiente de pago'}</span>${o['n_'+o.status]?`<span class="tag sent">Cliente avisado: ${esc(ST[o.status])}</span>`:''}
     <select data-st="${esc(o.id)}" aria-label="Estado">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>
     <button class="btn" data-pay-t="${esc(o.id)}">${o.paid?'Marcar no pagado':'Marcar pagado'}</button>
@@ -509,11 +515,11 @@ function renderAdmin(){
    ${open?`<div class="daydet"><div class="daysum"><span>Total del día <b>${money(sum(os))}</b></span><span>Cobrado <b>${money(sum(os.filter(o=>o.paid)))}</b></span><span>Por cobrar <b>${money(sum(os.filter(o=>!o.paid)))}</b></span></div>
     ${os.map(o=>`<div class="dayo"><div class="oh"><strong>${esc(o.name)}</strong><span class="tag">${esc(ST[o.status]||o.status)}</span></div>
      <div>${esc(itemsTxt(o.items||{}))} · <b>${money(o.total)}</b></div>
-     <div class="note">Tel. <a style="color:var(--gold)" href="https://wa.me/506${esc(p8(o.phone))}" target="_blank" rel="noopener">${esc(fph(o.phone))}</a> · ${esc(o.code||o.id)} · Pedido el ${esc(ftime(o.at))}</div>
+     <div class="note">Tel. <a style="color:var(--gold)" href="https://wa.me/506${esc(p8(o.phone))}" target="_blank" rel="noopener">${esc(fph(o.phone))}</a> · ${esc(o.code||o.id)} · Pedido el ${esc(ftime(o.at))}${o.seller?' · Vendedor: '+esc(o.seller):''}</div>
      <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado':(o.pay==='sinpe'?'Debe · SINPE':'Debe · Efectivo')}</span>${o.notes?`<span class="note">Nota: ${esc(o.notes)}</span>`:''}</div></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">Nada pendiente por hornear.</div>';
  }
 }
-$('#list').addEventListener('change',async e=>{const s=e.target.closest('[data-st]');if(!s)return;try{await store.upd(s.dataset.st,{status:s.value,['t_'+s.value]:new Date().toISOString()})}catch(x){renderAdmin()}});
+$('#list').addEventListener('change',async e=>{const v=e.target.closest('[data-sel]');if(v){const val=v.value.trim();if(val!==(orders.find(o=>o.id===v.dataset.sel)||{}).seller){try{await store.upd(v.dataset.sel,{seller:val})}catch(x){alert('No se pudo guardar el vendedor.');renderAdmin()}}return}const s=e.target.closest('[data-st]');if(!s)return;try{await store.upd(s.dataset.st,{status:s.value,['t_'+s.value]:new Date().toISOString()})}catch(x){renderAdmin()}});
 let cfId=null;
 $('#list').addEventListener('click',async e=>{
  const w=e.target.closest('[data-wa]');if(w){const o=orders.find(x=>x.id===w.dataset.wa);if(o&&!o['n_'+o.status])try{await store.upd(o.id,{['n_'+o.status]:new Date().toISOString()})}catch(x){}return}
