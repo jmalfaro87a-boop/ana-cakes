@@ -31,11 +31,11 @@
    PICTURE: the real cakes on the table as hero; product cards with real photos
    COLOUR and TYPE: dark walnut ground, gold script (Great Vibes), Marcellus prices, cream text, red accent
    LAYOUT: one calm column — hero, products, order form; admin is a tabbed workspace */
-:root{color-scheme:dark;--bg:#1f130c;--wood:#2b1a10;--card:#352217;--line:#5a3d28;--ink:#f6ead8;--mute:#cdb79c;--gold:#e2be72;--gold2:#b8903f;--red:#c0262f;--red2:#8f1a22;--green:#2f7a4a}
+:root{color-scheme:dark;--bg:#1f130c;--wood:#2b1a10;--card:#352217;--line:#5a3d28;--ink:#f6ead8;--mute:#cdb79c;--gold:#e2be72;--gold2:#b8903f;--red:#c0262f;--red2:#8f1a22;--green:#2f7a4a;--field:#1b100a;--soft:#3d2a12;--glow:#4a2c18;--topbg:rgba(31,19,12,.92)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;
- background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 2px,transparent 2px 9px),radial-gradient(1200px 600px at 50% -10%,#4a2c18 0,transparent 70%)}
+ background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 2px,transparent 2px 9px),radial-gradient(1200px 600px at 50% -10%,var(--glow) 0,transparent 70%)}
 h1,h2,h3{margin:0;font-weight:400}
 .wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
 .script{font-family:"Great Vibes",cursive;color:var(--gold);line-height:1.05}
@@ -45,7 +45,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.pri{background:linear-gradient(180deg,#d33a42,var(--red2));border-color:#e0545b;color:#fff;box-shadow:0 6px 18px rgba(192,38,47,.35)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.top{position:sticky;top:0;z-index:5;background:rgba(31,19,12,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:5;background:var(--topbg);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
 .logo{font-size:34px;text-decoration:none}
 .nav a{color:var(--mute);text-decoration:none;font-weight:700;font-size:14px;padding:10px 12px;border-radius:999px}
@@ -79,12 +79,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px)}
 .form{display:grid;gap:14px;max-width:620px}
 label{display:grid;gap:6px;font-weight:700;font-size:14px;color:var(--mute)}
-input,select,textarea{min-height:46px;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#1b100a;color:var(--ink)}
+input,select,textarea{min-height:46px;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
 textarea{min-height:80px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{min-height:46px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#1b100a;cursor:pointer;font-weight:700}
-.chip[aria-pressed=true]{border-color:var(--gold);background:#3d2a12;color:var(--gold)}
+.chip{min-height:46px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-weight:700}
+.chip[aria-pressed=true]{border-color:var(--gold);background:var(--soft);color:var(--gold)}
 .sum{border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:4px}
 .sum div{display:flex;justify-content:space-between;gap:10px}
 .sum .tot{font-family:Marcellus,serif;font-size:24px;color:var(--gold)}
@@ -120,7 +120,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .ord[data-s=confirmado]{border-left-color:#5aa0d6}.ord[data-s=cancelado]{border-left-color:var(--red);opacity:.6}
 .oh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .oh strong{font-size:18px}
-.tag{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:#1b100a;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--field);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .tag.paid{background:#1e4a2e;border-color:#2f7a4a;color:#bff0cf}.tag.due{background:#4a1a1d;border-color:var(--red);color:#ffc9cc}
 .oa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .oa select{min-height:40px;padding:6px 10px}
@@ -130,7 +130,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .dayhead:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
 .dayhead .chev{color:var(--gold);font-size:14px;white-space:nowrap}
 .daydet{border-top:1px dashed var(--line);margin-top:12px;padding-top:12px;display:grid;gap:10px}
-.dayo{background:#1b100a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.dayo{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
 .daysum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}.daysum b{color:var(--ink)}
 .fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
 .fchips .chip{flex:none;min-height:40px;padding:6px 14px;font-size:14px}
@@ -139,10 +139,10 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .prodday h3{font-family:Marcellus,serif;font-size:20px;color:var(--gold);margin-bottom:8px}
 .bars{display:grid;gap:6px}
 .bar{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
-.bar .t{height:14px;background:#1b100a;border-radius:7px;overflow:hidden}.bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.bar .t{height:14px;background:var(--field);border-radius:7px;overflow:hidden}.bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
 .bar b{text-align:right}
 .empty{text-align:center;color:var(--mute);padding:30px}
-.banner{background:#3d2a12;border:1px solid var(--gold2);color:var(--gold);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:14px}
+.banner{background:var(--soft);border:1px solid var(--gold2);color:var(--gold);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:14px}
 .pdisc{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pdisc s{opacity:.6;font-size:14px}
 .tag.disc{background:#4a3a12;border-color:var(--gold);color:#ffe7a3}
 .edprice{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
@@ -159,7 +159,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .pwwrap{position:relative;display:block}.pwwrap input{width:100%;padding-right:56px}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--gold);cursor:pointer;display:grid;place-items:center}
 .eye svg{width:22px;height:22px}
-.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 24px));background:#3d2a12;border:1px solid var(--gold);border-radius:16px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;gap:10px}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 24px));background:var(--soft);border:1px solid var(--gold);border-radius:16px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;gap:10px}
 .toast b{color:var(--gold);font-family:Marcellus,serif;font-size:18px;font-weight:400}
 .tag.new{background:var(--red);border-color:var(--red);color:#fff}
 .tag.sent{background:#1e3a4a;border-color:#3d7fa6;color:#cde8f7}
@@ -526,7 +526,7 @@ function showOk(o){
   <p>Recibimos tu pedido</p><p class="code">${esc(o.code)}</p><p><button type="button" class="copy" data-copy="${esc(o.code)}">Copiar código</button></p>
   <p>${esc(itemsTxt(o.items))}<br><strong>Total ${money(o.total)}</strong> · Retiro ${esc(fdate(o.date))}</p>
   ${o.pay==='sinpe'?'<p class="note">Haz el SINPE Móvil a 8603 0187 o 6051 0170 con el código en el detalle.</p>':''}
-  <div class="panel" style="background:#1b100a;display:grid;gap:10px;margin:14px 0">
+  <div class="panel" style="background:var(--field);display:grid;gap:10px;margin:14px 0">
    <b class="serif" style="color:var(--gold);font-size:20px;font-weight:400">Último paso: avísanos por WhatsApp</b>
    <span class="note">Así nos llega tu pedido al instante y te queda el resumen guardado en tu WhatsApp.</span>
    <a class="btn wa" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center" target="_blank" rel="noopener" href="${wa(PHONES[0],msg)}">Enviar pedido por WhatsApp</a>
