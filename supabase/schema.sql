@@ -23,6 +23,7 @@ create table if not exists customers (
   since  timestamptz not null default now(),
   last   timestamptz not null default now()
 );
+alter table customers add column if not exists notes text not null default '';
 
 -- Pedidos
 create table if not exists orders (

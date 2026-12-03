@@ -96,7 +96,8 @@ textarea{min-height:80px;resize:vertical}
 .foot{border-top:1px solid var(--line);margin-top:30px;padding:22px 0 40px;color:var(--mute);font-size:14px;text-align:center}
 .foot a{color:var(--gold)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+button.stat{text-align:left;font:inherit;color:inherit;cursor:pointer}button.stat.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .stat b{display:block;font-family:Marcellus,serif;font-size:clamp(20px,4vw,28px);color:var(--gold);white-space:nowrap}
 .stat span{font-size:13px;color:var(--mute)}
@@ -113,6 +114,16 @@ textarea{min-height:80px;resize:vertical}
 .oa select{min-height:40px;padding:6px 10px}
 .oa .btn{min-height:40px;padding:6px 14px;font-size:14px}
 .prodday{margin-bottom:14px}
+.dayhead{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer;margin-bottom:8px;min-height:44px}
+.dayhead:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
+.dayhead .chev{color:var(--gold);font-size:14px;white-space:nowrap}
+.daydet{border-top:1px dashed var(--line);margin-top:12px;padding-top:12px;display:grid;gap:10px}
+.dayo{background:#1b100a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.daysum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}.daysum b{color:var(--ink)}
+.fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
+.fchips .chip{flex:none;min-height:40px;padding:6px 14px;font-size:14px}
+.fchips .chip span{opacity:.75;margin-left:4px}
+.paysum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .prodday h3{font-family:Marcellus,serif;font-size:20px;color:var(--gold);margin-bottom:8px}
 .bars{display:grid;gap:6px}
 .bar{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
@@ -144,7 +155,7 @@ textarea{min-height:80px;resize:vertical}
 .paybox{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:10px}
 .cust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
 .cust .r{text-align:right;white-space:nowrap}
-@media(max-width:600px){.row2{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats .stat:first-child{grid-column:1/-1}.bar{grid-template-columns:7em minmax(0,1fr) 2.5em}.logo{font-size:26px}.nav a{padding:8px 7px;font-size:13px}.xl{display:none}}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.bar{grid-template-columns:7em minmax(0,1fr) 2.5em}.logo{font-size:26px}.nav a{padding:8px 7px;font-size:13px}.xl{display:none}}
 </style>
 </head>
 <body>
@@ -194,8 +205,10 @@ textarea{min-height:80px;resize:vertical}
   <section id="tLista">
     <div class="filters">
       <input id="q" type="search" placeholder="Buscar por nombre, teléfono o código" aria-label="Buscar pedidos">
-      <select id="fS" aria-label="Filtrar por estado"><option value="activos">Activos</option><option value="todos">Todos</option><option value="pendiente">Recibido</option><option value="confirmado">En firme</option><option value="horno">En horno</option><option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option><option value="debe">Por cobrar</option><option value="aviso">Sin avisar al cliente</option></select>
+      <select id="fS" aria-label="Filtrar por estado" hidden><option value="activos">Activos</option><option value="todos">Todos</option><option value="pendiente">Recibido</option><option value="confirmado">En firme</option><option value="horno">En horno</option><option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option><option value="debe">Por cobrar</option><option value="pagados">Pagados</option><option value="aviso">Sin avisar al cliente</option></select>
     </div>
+    <div class="fchips" id="fChips" role="group" aria-label="Filtrar por estado"></div>
+    <div id="paySum"></div>
     <div id="list"></div>
   </section>
   <section id="tNuevo" hidden><div class="panel" id="formAdmin"></div></section>
@@ -221,6 +234,16 @@ textarea{min-height:80px;resize:vertical}
 </form></div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+
+<div class="modal" id="cuBox" hidden><form class="panel" id="cuForm" style="text-align:left">
+  <h2 class="script" style="font-size:36px;text-align:center">Editar cliente</h2>
+  <label>Nombre<input id="cuName" autocomplete="off"></label>
+  <label>Teléfono<input id="cuPhone" type="tel" inputmode="tel" autocomplete="off"></label>
+  <label>Notas (solo las ven ustedes)<textarea id="cuNotes" placeholder="Ej.: prefiere sin nueces, cliente frecuente…"></textarea></label>
+  <p class="note" style="margin:0">Si cambias el nombre o el teléfono, también se actualizan sus pedidos.</p>
+  <div class="err" id="cuErr"></div>
+  <div class="oa" style="justify-content:center"><button type="button" class="btn" id="cuNo">Cancelar</button><button class="btn pri" type="submit">Guardar</button></div>
+</form></div>
 
 <div class="modal" id="pwBox" hidden><form class="panel" id="pwForm">
   <h2 class="script" style="font-size:36px">Cambiar contraseña</h2>
@@ -278,10 +301,10 @@ function toPatch(o,p){const u={};for(const[k,v]of Object.entries(p)){
  if(k==='status'||k==='paid')u[k]=v;else if(k==='paidAt')u.paid_at=v;
  else if(k.startsWith('t_'))u.log={...(u.log||o._log),[k.slice(2)]:v};
  else if(k.startsWith('n_'))u.notified={...(u.notified||o._n),[k.slice(2)]:v}}return u}
-let refT=0;
+let refT=0;const openDays=new Set();
 async function fetchAll(){const[a,c]=await Promise.all([sb.from('orders').select('*'),sb.from('customers').select('*')]);
  if(a.error){$('#mode').innerHTML=`<div class="banner">No se pudieron cargar los pedidos: ${esc(a.error.message)}</div>`;return}
- $('#mode').innerHTML='';setCust((c.data||[]).map(x=>({id:x.phone,name:x.name,phone:x.phone,since:x.since,last:x.last})));setOrders(a.data.map(fromRow))}
+ $('#mode').innerHTML='';setCust((c.data||[]).map(x=>({id:x.phone,name:x.name,phone:x.phone,since:x.since,last:x.last,notes:x.notes||''})));setOrders(a.data.map(fromRow))}
 const refresh=()=>{clearTimeout(refT);refT=setTimeout(fetchAll,400)};
 async function isAdmin(){const{data}=await sb.from('admins').select('user_id').limit(1);return!!(data&&data.length)}
 function startAdmin(){fetchAll();sb.channel('pedidos').on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh).subscribe()}
@@ -295,6 +318,17 @@ const store={
    try{const r=db.collection('customers').doc(ph);const g=await r.get();await r.set(custOf(g.exists?g.data():null,o))}catch(e){}}
   else{const a=lsLoad();a.push({...o,id});lsSave(a);const c=lsGet(LS+'-c',{});c[ph]=custOf(c[ph],o);lsSet(LS+'-c',c);setCust(Object.entries(c).map(([id,v])=>({id,...v})));setOrders(a)}return o},
  async upd(id,p){if(sb){const o=orders.find(x=>x.id===id);const{error}=await sb.from('orders').update(toPatch(o,p)).eq('code',id);if(error)throw error;Object.assign(o,p);renderAdmin();refresh()}else if(db){await db.collection('orders').doc(id).update(p)}else{const a=lsLoad().map(o=>o.id===id?{...o,...p}:o);lsSave(a);setOrders(a)}},
+ async updCust(old,v){const np=p8(v.phone);
+  if(sb){const{error}=await sb.from('customers').update({name:v.name,phone:np,notes:v.notes}).eq('phone',old);
+   if(error)throw new Error(/duplicate|unique/i.test(error.message)?'Ya existe otro cliente con ese teléfono.':error.message);
+   if(np!==old){const r0=await sb.from('orders').update({name:v.name,phone:np}).eq('phone',old);if(r0.error)throw r0.error}
+   const r=await sb.from('orders').update({name:v.name}).eq('phone',np);if(r.error)throw r.error;refresh();return}
+  if(np!==old&&customers.some(c=>c.id===np))throw new Error('Ya existe otro cliente con ese teléfono.');
+  const c=customers.find(c=>c.id===old)||{};const doc={name:v.name,phone:np,notes:v.notes,since:c.since||new Date().toISOString(),last:c.last||c.since||new Date().toISOString()};
+  if(db){await db.collection('customers').doc(np).set(doc);if(np!==old)await db.collection('customers').doc(old).delete();
+   for(const o of orders.filter(o=>p8(o.phone)===old))await db.collection('orders').doc(o.id).update({name:v.name,phone:np})}
+  else{const cs=lsGet(LS+'-c',{});delete cs[old];cs[np]=doc;lsSet(LS+'-c',cs);setCust(Object.entries(cs).map(([id,x])=>({id,...x})));
+   const a=lsLoad().map(o=>p8(o.phone)===old?{...o,name:v.name,phone:np}:o);lsSave(a);setOrders(a)}},
  async del(id){if(sb){const{error}=await sb.from('orders').delete().eq('code',id);if(error)throw error;refresh()}else if(db){await db.collection('orders').doc(id).delete()}else{const a=lsLoad().filter(o=>o.id!==id);lsSave(a);setOrders(a)}}
 };
 function setOrders(a){orders=a.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.at||'').localeCompare(y.at||''));loaded=true;checkNew();renderAdmin();renderMine()}
@@ -425,20 +459,28 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.datas
 $('#q').oninput=()=>renderAdmin();$('#qc').oninput=()=>renderAdmin();$('#fS').onchange=()=>renderAdmin();
 
 function renderAdmin(){
- const ok=orders.filter(live),act=ok.filter(o=>o.status!=='entregado');
- $('#stats').innerHTML=`<div class="stat"><b>${act.length}</b><span>Pedidos activos (${ok.length} en total)</span></div>
-  <div class="stat"><b>${money(ok.reduce((a,o)=>a+(o.total||0),0))}</b><span>Ventas de la temporada</span></div>
-  <div class="stat"><b>${money(ok.filter(o=>!o.paid).reduce((a,o)=>a+(o.total||0),0))}</b><span>Por cobrar</span></div>`;
+ const ok=orders.filter(live),act=ok.filter(o=>o.status!=='entregado'),sum=a=>a.reduce((t,o)=>t+(o.total||0),0);
+ const FIL=[['activos','Activos',o=>act.includes(o)],['pendiente','Recibido'],['confirmado','En firme'],['horno','En horno'],['listo','Listo'],['entregado','Entregado'],['cancelado','Cancelado'],
+  ['debe','Por cobrar',o=>live(o)&&!o.paid],['pagados','Pagados',o=>live(o)&&o.paid],['aviso','Sin avisar',o=>live(o)&&o.status!=='entregado'&&!o['n_'+o.status]],['todos','Todos',()=>true]]
+  .map(([k,l,fn])=>[k,l,fn||(o=>o.status===k)]);
+ $('#stats').innerHTML=`
+  ${[['activos',act.length,`Pedidos activos (${ok.length} en total)`],['todos',money(sum(ok)),'Ventas de la temporada'],
+    ['pagados',money(sum(ok.filter(o=>o.paid))),'Cobrado'],['debe',money(sum(ok.filter(o=>!o.paid))),'Por cobrar']]
+   .map(([f,v,l])=>`<button type="button" class="stat${tab==='lista'&&$('#fS').value===f?' on':''}" data-goto="${f}"><b>${v}</b><span>${l}</span></button>`).join('')}`;
  if(tab==='lista'){
-  const q=$('#q').value.trim().toLowerCase(),fs=$('#fS').value;
-  const l=orders.filter(o=>fs==='todos'||(fs==='activos'?act.includes(o):fs==='debe'?live(o)&&!o.paid:fs==='aviso'?live(o)&&o.status!=='entregado'&&!o['n_'+o.status]:o.status===fs))
-   .filter(o=>!q||[o.name,o.phone,o.code].join(' ').toLowerCase().includes(q));
+  const q=$('#q').value.trim().toLowerCase(),fs=$('#fS').value,match=o=>!q||[o.name,o.phone,o.code].join(' ').toLowerCase().includes(q);
+  const fn=(FIL.find(f=>f[0]===fs)||FIL[0])[2];
+  $('#fChips').innerHTML=FIL.map(([k,lb,f])=>{const n=orders.filter(o=>f(o)&&match(o)).length;return `<button type="button" class="chip" data-f2="${k}" aria-pressed="${fs===k}">${lb}<span>${n}</span></button>`}).join('');
+  let l=orders.filter(o=>fn(o)&&match(o));
+  if(fs==='pagados'){l=l.slice().sort((a,b)=>(b.paidAt||'').localeCompare(a.paidAt||''));const by=k=>sum(l.filter(o=>o.pay===k));
+   $('#paySum').innerHTML=l.length?`<div class="paysum"><span>Cobrado: <b class="price" style="font-size:20px">${money(sum(l))}</b></span><span class="note">SINPE Móvil ${money(by('sinpe'))}</span><span class="note">Efectivo ${money(by('efectivo'))}</span></div>`:''}
+  else $('#paySum').innerHTML='';
   $('#list').innerHTML=l.length?l.map(o=>`<article class="ord" data-s="${esc(o.status)}">
    <div class="oh"><strong>${esc(o.name)}</strong><span class="oa">${fresh.includes(o)?'<span class="tag new">Nuevo</span>':''}<span class="tag">${esc(o.code||o.id)} · ${o.src==='manual'?'Manual':'Web'}</span></span></div>
    <div>${esc(itemsTxt(o.items||{}))}</div>
    <div class="oh"><span>Retiro: <b>${esc(fdate(o.date))}</b></span><span class="price" style="font-size:20px">${money(o.total)}</span></div>
-   <div class="note">Tel. ${esc(fph(o.phone))} · ${o.pay==='sinpe'?'SINPE Móvil':'Efectivo'}${o.notes?' · '+esc(o.notes):''}</div>
-   <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado':'Pendiente de pago'}</span>${o['n_'+o.status]?`<span class="tag sent">Cliente avisado: ${esc(ST[o.status])}</span>`:''}
+   <div class="note">Tel. ${esc(fph(o.phone))} · ${o.pay==='sinpe'?'SINPE Móvil':'Efectivo'} · Pedido el ${esc(ftime(o.at))}${o.notes?' · '+esc(o.notes):''}</div>
+   <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado'+(o.paidAt?' · '+esc(ftime(o.paidAt)):''):'Pendiente de pago'}</span>${o['n_'+o.status]?`<span class="tag sent">Cliente avisado: ${esc(ST[o.status])}</span>`:''}
     <select data-st="${esc(o.id)}" aria-label="Estado">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>
     <button class="btn" data-pay-t="${esc(o.id)}">${o.paid?'Marcar no pagado':'Marcar pagado'}</button>
     <a class="btn wa" data-wa="${esc(o.id)}" style="text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener" href="${esc(wa('506'+p8(o.phone),waMsg(o)))}">${o['n_'+o.status]?'Reenviar aviso':'Avisar por WhatsApp'}</a>
@@ -448,18 +490,27 @@ function renderAdmin(){
  if(tab==='cli'){
   const q=$('#qc').value.trim().toLowerCase(),m={};
   customers.forEach(c=>m[c.id]={...c,n:0,tot:0,due:0});
+  window.__cm=m;
   orders.forEach(o=>{const k=p8(o.phone);m[k]??={id:k,name:o.name,phone:o.phone,since:o.at,n:0,tot:0,due:0};if(!live(o))return;m[k].n++;m[k].tot+=o.total||0;if(!o.paid)m[k].due+=o.total||0;if(!m[k].last||o.at>m[k].last)m[k].last=o.at});
   const l=Object.values(m).filter(c=>!q||[c.name,c.phone].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b.last||'').localeCompare(a.last||''));
   $('#cliList').innerHTML=l.length?`<p class="sub">${l.length} cliente${l.length>1?'s':''} registrado${l.length>1?'s':''}.</p>`+l.map(c=>`<div class="cust"><strong>${esc(c.name)}</strong><span class="r price" style="font-size:18px">${money(c.tot)}</span>
    <span class="note">Tel. ${esc(fph(c.phone))} · ${c.n} pedido${c.n===1?'':'s'}</span><span class="r note">${c.due?'Debe '+money(c.due):'Al día'}</span>
-   <span class="note">Cliente desde ${esc(ftime(c.since))}</span><a class="r" style="color:var(--gold)" href="#admin" data-find="${esc(c.id)}">Ver pedidos</a></div>`).join(''):'<div class="empty">Aún no hay clientes. Se registran solos con cada pedido.</div>';
+   <span class="note">Cliente desde ${esc(ftime(c.since))}</span><a class="r" style="color:var(--gold)" href="#admin" data-find="${esc(c.id)}">Ver pedidos</a>
+   ${c.notes?`<span class="note" style="grid-column:1/-1;color:var(--ink)">${esc(c.notes)}</span>`:''}
+   <span style="grid-column:1/-1"><button type="button" class="btn" style="min-height:38px;padding:4px 14px;font-size:14px" data-edit="${esc(c.id)}">Editar cliente</button></span></div>`).join(''):'<div class="empty">Aún no hay clientes. Se registran solos con cada pedido.</div>';
  }
  if(tab==='prod'){
   const by={};act.forEach(o=>{(by[o.date||'']??={u:0,p:0,m:0,g:0,n:0});const d=by[o.date||''];PRODS.forEach(p=>d[p.k]+=+(o.items||{})[p.k]||0);d.n++});
   const days=Object.keys(by).sort();
   const max=Math.max(1,...days.flatMap(d=>PRODS.map(p=>by[d][p.k])));
-  $('#prodList').innerHTML=days.length?days.map(d=>`<div class="panel prodday"><h3>${esc(fdate(d))} <span class="note">· ${by[d].n} pedido${by[d].n>1?'s':''}</span></h3><div class="bars">
-   ${PRODS.filter(p=>by[d][p.k]).map(p=>`<div class="bar"><span>${p.k==='u'?'Porciones':p.n.replace('Queque ','Queque ')}</span><span class="t"><i style="width:${by[d][p.k]/max*100}%"></i></span><b>${by[d][p.k]}</b></div>`).join('')}</div></div>`).join(''):'<div class="empty">Nada pendiente por hornear.</div>';
+  $('#prodList').innerHTML=days.length?days.map(d=>{const os=act.filter(o=>(o.date||'')===d).sort((a,b)=>(a.at||'').localeCompare(b.at||'')),open=openDays.has(d);
+   return `<div class="panel prodday"><button type="button" class="dayhead" data-day="${esc(d)}" aria-expanded="${open}"><h3 style="margin:0">${esc(fdate(d))} <span class="note">· ${by[d].n} pedido${by[d].n>1?'s':''}</span></h3><span class="chev">${open?'Ocultar ▲':'Ver detalle ▼'}</span></button><div class="bars">
+   ${PRODS.filter(p=>by[d][p.k]).map(p=>`<div class="bar"><span>${p.k==='u'?'Porciones':p.n}</span><span class="t"><i style="width:${by[d][p.k]/max*100}%"></i></span><b>${by[d][p.k]}</b></div>`).join('')}</div>
+   ${open?`<div class="daydet"><div class="daysum"><span>Total del día <b>${money(sum(os))}</b></span><span>Cobrado <b>${money(sum(os.filter(o=>o.paid)))}</b></span><span>Por cobrar <b>${money(sum(os.filter(o=>!o.paid)))}</b></span></div>
+    ${os.map(o=>`<div class="dayo"><div class="oh"><strong>${esc(o.name)}</strong><span class="tag">${esc(ST[o.status]||o.status)}</span></div>
+     <div>${esc(itemsTxt(o.items||{}))} · <b>${money(o.total)}</b></div>
+     <div class="note">Tel. <a style="color:var(--gold)" href="https://wa.me/506${esc(p8(o.phone))}" target="_blank" rel="noopener">${esc(fph(o.phone))}</a> · ${esc(o.code||o.id)} · Pedido el ${esc(ftime(o.at))}</div>
+     <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado':(o.pay==='sinpe'?'Debe · SINPE':'Debe · Efectivo')}</span>${o.notes?`<span class="note">Nota: ${esc(o.notes)}</span>`:''}</div></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">Nada pendiente por hornear.</div>';
  }
 }
 $('#list').addEventListener('change',async e=>{const s=e.target.closest('[data-st]');if(!s)return;try{await store.upd(s.dataset.st,{status:s.value,['t_'+s.value]:new Date().toISOString()})}catch(x){renderAdmin()}});
@@ -470,6 +521,18 @@ $('#list').addEventListener('click',async e=>{
  const d=e.target.closest('[data-del]');if(d){cfId=d.dataset.del;const o=orders.find(x=>x.id===cfId);$('#cfMsg').textContent=`¿Eliminar el pedido de ${o?.name||''}? Esto no se puede deshacer.`;$('#cfBox').hidden=false}
 });
 $('#cliList').addEventListener('click',e=>{const a=e.target.closest('[data-find]');if(!a)return;e.preventDefault();$('#q').value=a.dataset.find;$('#fS').value='todos';showTab('lista')});
+$('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;$('#fS').value=b.dataset.goto;$('#q').value='';showTab('lista')});
+$('#fChips').addEventListener('click',e=>{const b=e.target.closest('[data-f2]');if(!b)return;$('#fS').value=b.dataset.f2;renderAdmin()});
+$('#prodList').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const d=b.dataset.day;openDays.has(d)?openDays.delete(d):openDays.add(d);renderAdmin()});
+let cuId=null;
+$('#cliList').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;cuId=b.dataset.edit;const c=(window.__cm||{})[cuId]||{};
+ $('#cuName').value=c.name||'';$('#cuPhone').value=fph(c.phone||cuId);$('#cuNotes').value=c.notes||'';$('#cuErr').textContent='';$('#cuBox').hidden=false;$('#cuName').focus()});
+$('#cuNo').onclick=()=>{$('#cuBox').hidden=true;cuId=null};
+$('#cuForm').onsubmit=async e=>{e.preventDefault();const name=$('#cuName').value.trim(),phone=$('#cuPhone').value,notes=$('#cuNotes').value.trim();
+ if(!name)return $('#cuErr').textContent='Escribe el nombre.';
+ if(p8(phone).length<8)return $('#cuErr').textContent='Escribe un teléfono de 8 dígitos.';
+ $('#cuErr').textContent='Guardando…';
+ try{await store.updCust(cuId,{name,phone,notes});$('#cuBox').hidden=true;cuId=null}catch(x){$('#cuErr').textContent='No se pudo guardar: '+(x.message||x)}};
 $('#cfNo').onclick=()=>{$('#cfBox').hidden=true;cfId=null};
 $('#cfYes').onclick=async()=>{$('#cfBox').hidden=true;if(cfId)try{await store.del(cfId)}catch(x){}cfId=null};
 
