@@ -161,3 +161,34 @@ grant execute on function my_orders(text,text) to anon, authenticated;
 do $$ begin
   alter publication supabase_realtime add table orders;
 exception when duplicate_object then null; end $$;
+
+-- ---------- Edición de pedidos y registro de eliminados ----------
+alter table orders add column if not exists list_total integer;   -- precio de lista si se cobró distinto (descuento)
+alter table orders add column if not exists edited_at timestamptz;
+alter table orders add column if not exists edited_by text not null default '';
+
+create table if not exists deleted_orders (
+  id            bigserial primary key,
+  code          text not null,
+  data          jsonb not null,
+  deleted_by    uuid,
+  deleted_email text not null default '',
+  reason        text not null default '',
+  deleted_at    timestamptz not null default now()
+);
+alter table deleted_orders enable row level security;
+drop policy if exists deleted_orders_admin on deleted_orders;
+create policy deleted_orders_admin on deleted_orders for select using (is_admin());
+revoke all on deleted_orders from anon, authenticated;
+grant select on deleted_orders to authenticated;
+
+create or replace function log_order_delete() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into deleted_orders (code, data, deleted_by, deleted_email, reason)
+  values (old.code, to_jsonb(old), auth.uid(), coalesce(auth.jwt()->>'email', ''), coalesce(old.log->>'motivo', ''));
+  return old;
+end $$;
+revoke all on function log_order_delete() from public;
+drop trigger if exists orders_log_delete on orders;
+create trigger orders_log_delete before delete on orders for each row execute function log_order_delete();
