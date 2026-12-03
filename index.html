@@ -113,6 +113,7 @@ button.stat{text-align:left;font:inherit;color:inherit;cursor:pointer}button.sta
  .selr span:first-child::after{content:attr(data-c)}}
 .selr span:first-child{text-align:left;font-weight:700}
 button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outline:2px solid var(--gold);background:rgba(255,215,120,.08)}
+.selr .selu{grid-column:1/-1;text-align:left;font-size:13px;font-weight:400;opacity:.85;margin-top:2px}.selr .selu b{color:var(--gold)}
 .selr.hd{font-size:12px;opacity:.7;padding-top:0}.selr.tot{border-top:1px solid var(--line);font-weight:800;border-radius:0}
 .ord{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold2);border-radius:14px;padding:14px 16px;margin-bottom:12px;display:grid;gap:8px}
 .ord[data-s=pendiente]{border-left-color:var(--gold)}.ord[data-s=horno]{border-left-color:#e07a2e}.ord[data-s=listo]{border-left-color:var(--green)}.ord[data-s=entregado]{border-left-color:#6b5a4a;opacity:.75}
@@ -556,11 +557,14 @@ function renderAdmin(){
   const fn=(FIL.find(f=>f[0]===fs)||FIL[0])[2];
   $('#fChips').innerHTML=FIL.map(([k,lb,f])=>{const n=orders.filter(o=>f(o)&&match(o)&&(selF===null||(o.seller||'')===selF)).length;return `<button type="button" class="chip" data-f2="${k}" aria-pressed="${fs===k}">${lb}<span>${n}</span></button>`}).join('');
   const bySel=o=>selF===null||(o.seller||'')===selF;
-  const rows=[...sellerList(),''].map(n=>{const os=ok.filter(o=>(o.seller||'')===n);return{n,c:os.length,v:sum(os),p:sum(os.filter(o=>o.paid))}}).filter(r=>r.c||r.n);
+  const UL={u:['porción','porciones'],p:['pequeño 1 lb','pequeños 1 lb'],m:['mediano 1,5 lb','medianos 1,5 lb'],g:['grande 2 lb','grandes 2 lb']};
+  const units=os=>{const t={u:0,p:0,m:0,g:0};os.forEach(o=>PRODS.forEach(p=>t[p.k]+=+(o.items||{})[p.k]||0));return t};
+  const uHtml=t=>{const l=PRODS.filter(p=>t[p.k]).map(p=>`<b>${t[p.k]}</b> ${UL[p.k][t[p.k]===1?0:1]}`);return `<span class="selu">${l.length?'Unidades: '+l.join(' · '):'Sin unidades'}</span>`};
+  const rows=[...sellerList(),''].map(n=>{const os=ok.filter(o=>(o.seller||'')===n);return{n,c:os.length,v:sum(os),p:sum(os.filter(o=>o.paid)),u:units(os)}}).filter(r=>r.c||r.n);
   $('#selSum').innerHTML=`<details class="selsum"${selOpen?' open':''}><summary>Resumen por vendedor${selF!==null?` · <b>${esc(selF||'Sin asignar')}</b>`:''}</summary>
    <div class="selrows"><div class="selr hd"><span>Vendedor</span><span>Pedidos</span><span>Ventas</span><span>Cobrado</span><span>Por cobrar</span></div>
-   ${rows.map(r=>`<button type="button" class="selr${selF===r.n?' on':''}" data-self="${esc(r.n)}"><span data-c=" · ${r.c} pedido${r.c===1?'':'s'}">${esc(r.n||'Sin asignar')}</span><span data-l="Pedidos">${r.c}</span><span data-l="Ventas">${money(r.v)}</span><span data-l="Cobrado">${money(r.p)}</span><span data-l="Por cobrar">${money(r.v-r.p)}</span></button>`).join('')}
-   <div class="selr tot"><span data-c=" · ${ok.length} pedido${ok.length===1?'':'s'}">Total</span><span data-l="Pedidos">${ok.length}</span><span data-l="Ventas">${money(sum(ok))}</span><span data-l="Cobrado">${money(sum(ok.filter(o=>o.paid)))}</span><span data-l="Por cobrar">${money(sum(ok.filter(o=>!o.paid)))}</span></div></div>
+   ${rows.map(r=>`<button type="button" class="selr${selF===r.n?' on':''}" data-self="${esc(r.n)}"><span data-c=" · ${r.c} pedido${r.c===1?'':'s'}">${esc(r.n||'Sin asignar')}</span><span data-l="Pedidos">${r.c}</span><span data-l="Ventas">${money(r.v)}</span><span data-l="Cobrado">${money(r.p)}</span><span data-l="Por cobrar">${money(r.v-r.p)}</span>${uHtml(r.u)}</button>`).join('')}
+   <div class="selr tot"><span data-c=" · ${ok.length} pedido${ok.length===1?'':'s'}">Total</span><span data-l="Pedidos">${ok.length}</span><span data-l="Ventas">${money(sum(ok))}</span><span data-l="Cobrado">${money(sum(ok.filter(o=>o.paid)))}</span><span data-l="Por cobrar">${money(sum(ok.filter(o=>!o.paid)))}</span>${uHtml(units(ok))}</div></div>
    <p class="note" style="margin:6px 0 0">${selF!==null?'<button type="button" class="btn" data-self="__all">Ver todos los vendedores</button>':'Toca un vendedor para ver solo sus pedidos. No incluye cancelados.'}</p></details>`;
   let l=orders.filter(o=>fn(o)&&match(o)&&bySel(o));
   if(fs==='pagados'){l=l.slice().sort((a,b)=>(b.paidAt||'').localeCompare(a.paidAt||''));const by=k=>sum(l.filter(o=>o.pay===k));
