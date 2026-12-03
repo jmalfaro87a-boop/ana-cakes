@@ -82,6 +82,18 @@ grant select on products to anon, authenticated;
 grant select, insert, update, delete on products, customers, orders to authenticated;
 grant select on admins to authenticated;
 
+-- ---------- Vendedores (lista de validación, solo administradoras) ----------
+create table if not exists sellers (
+  name       text primary key,
+  created_at timestamptz not null default now()
+);
+alter table sellers enable row level security;
+drop policy if exists sellers_admin on sellers;
+create policy sellers_admin on sellers for all using (is_admin()) with check (is_admin());
+revoke all on sellers from anon, authenticated;
+grant select, insert, update, delete on sellers to authenticated;
+insert into sellers (name) values ('Jessy Alfaro'), ('Ana Lidieth') on conflict do nothing;
+
 -- ---------- Hacer un pedido (clientes y administradores) ----------
 create or replace function place_order(
   p_name text, p_phone text, p_date date, p_items jsonb,
