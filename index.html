@@ -69,6 +69,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .prod{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;align-items:center;gap:14px;padding:12px}
 .prod img{width:96px;height:96px;flex:none;border-radius:12px;object-fit:cover;display:block}
+.pimg{position:relative;flex:none;padding:0;border:0;background:none;border-radius:12px;cursor:zoom-in;display:block}
+.pimg .zi{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:14px;display:grid;place-items:center;line-height:1}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;animation:zfade .2s ease-out}
+.zoom figure{margin:0;display:grid;gap:12px;justify-items:center;max-width:min(720px,100%)}
+.zoom img{max-width:100%;max-height:78vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:zin .25s ease-out}
+.zoom figcaption{color:var(--ink);font-family:'Marcellus',serif;font-size:20px;text-align:center}.zoom figcaption .w{color:var(--mute);font-size:15px}
+.zx{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.5);color:#fff;font-size:20px;cursor:pointer}
+@keyframes zfade{from{opacity:0}}@keyframes zin{from{transform:scale(.92);opacity:0}}
 .prod .b{display:flex;flex-direction:column;gap:2px;flex:1}
 .prod h3{font-family:Marcellus,serif;font-size:18px;line-height:1.2}
 .prod .w{color:var(--mute);font-size:14px}
@@ -260,6 +268,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 
 <div class="toast" id="toast" role="status" hidden></div>
 
+<div id="zoomBox" class="zoom" hidden role="dialog" aria-label="Foto ampliada"><figure><img id="zoomImg" alt=""><figcaption id="zoomCap"></figcaption></figure><button type="button" class="zx" aria-label="Cerrar">✕</button></div>
 <div id="okPop" class="okpop" hidden role="status" aria-live="assertive"><div class="okcard"><div class="okic" id="okPopI">✓</div><b id="okPopT">¡Pedido registrado con éxito!</b><span id="okPopTxt"></span></div></div>
 <div class="modal" id="edBox" hidden><form class="panel" id="edForm" style="text-align:left;max-height:92vh;overflow:auto">
   <h2 class="script" style="font-size:36px;text-align:center;margin:0">Editar pedido</h2>
@@ -320,7 +329,7 @@ const PRODS=[
  {k:'u',n:'Porción personal',w:'Tipo muffin',p:2300,img:'muffin.jpg',nuevo:true},
  {k:'p',n:'Queque pequeño',w:'1 lb',p:7000,img:'queque-pequeno.jpg'},
  {k:'m',n:'Queque mediano',w:'1,5 lb',p:10500,img:'queque-mediano.jpg'},
- {k:'g',n:'Queque grande',w:'2 lb',p:13000,img:'queque-grande.jpg'}];
+ {k:'g',n:'Queque grande',w:'2 lb',p:13000,img:'queque-grande.jpg',big:'queque-grande-hd.jpg'}];
 const ST={pendiente:'Recibido',confirmado:'En firme',horno:'En horno',listo:'Listo para recoger',entregado:'Entregado',cancelado:'Cancelado'};
 const FLOW=['pendiente','confirmado','horno','listo','entregado'];
 const MSG={pendiente:'Recibimos tu pedido. Pronto te lo confirmamos.',confirmado:'¡Tu pedido está en firme! Ya está en nuestra lista.',horno:'Tu pedido se está horneando.',listo:'¡Tu pedido está listo! Puedes pasar a recogerlo.',entregado:'Pedido entregado. ¡Feliz Navidad!',cancelado:'Este pedido fue cancelado. Escríbenos si tienes dudas.'};
@@ -481,10 +490,10 @@ function mountForm(box,admin){
   <button class="btn pri" type="submit" data-f="go">${admin?'Guardar pedido':'Enviar pedido'}</button>
  </form>`;
  const itemsBox=admin?f('items'):$('#prods');
- itemsBox.innerHTML=PRODS.map(p=>`<article class="prod">${admin?'':`<img src="${p.img}" alt="${esc(p.n)}" loading="lazy">`}
+ itemsBox.innerHTML=PRODS.map(p=>`<article class="prod">${admin?'':`<button type="button" class="pimg" data-zoom="${p.k}" aria-label="Ampliar foto de ${esc(p.n)}"><img src="${p.img}" alt="${esc(p.n)}" loading="lazy"><span class="zi" aria-hidden="true">⤢</span></button>`}
   <div class="b">${p.nuevo&&!admin?'<span class="new">Nuevo</span>':''}<h3>${p.n} <span class="w">· ${p.w}</span></h3>
   <div class="qty"><span class="price" style="margin-right:auto;padding-right:6px">${money(p.p)}</span><button type="button" data-d="-1" data-k="${p.k}" aria-label="Quitar ${p.n}">−</button><output data-o="${p.k}">0</output><button type="button" data-d="1" data-k="${p.k}" aria-label="Agregar ${p.n}">+</button></div></div></article>`).join('');
- itemsBox.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.k;st.it[k]=Math.max(0,Math.min(99,st.it[k]+ +b.dataset.d));itemsBox.querySelector(`[data-o=${k}]`).textContent=st.it[k];sum()};
+ itemsBox.onclick=e=>{const z=e.target.closest('[data-zoom]');if(z)return openZoom(PRODS.find(p=>p.k===z.dataset.zoom));const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.k;st.it[k]=Math.max(0,Math.min(99,st.it[k]+ +b.dataset.d));itemsBox.querySelector(`[data-o=${k}]`).textContent=st.it[k];sum()};
  box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{st.pay=b.dataset.pay;box.querySelectorAll('[data-pay]').forEach(x=>x.setAttribute('aria-pressed',x===b));payNote()});
  function payNote(){f('payNote').textContent=st.pay==='sinpe'?'SINPE Móvil a cualquiera de los dos números: 8603 0187 o 6051 0170. Indica tu código de pedido en el detalle.':'Pagas en efectivo al momento de recoger.'}
  function sum(){const lines=PRODS.filter(p=>st.it[p.k]>0);
@@ -516,6 +525,8 @@ function mountForm(box,admin){
  };
 }
 
+function openZoom(p){if(!p)return;const b=$('#zoomBox');$('#zoomImg').src=p.big||p.img;$('#zoomImg').alt=p.n;$('#zoomCap').innerHTML=`${esc(p.n)} <span class="w">· ${esc(p.w)}</span> <b class="price">${money(p.p)}</b>`;b.hidden=false;document.body.style.overflow='hidden'}
+function closeZoom(){$('#zoomBox').hidden=true;document.body.style.overflow=''}
 let okT=0;
 function okPop(o,admin){popMsg('¡Pedido registrado con éxito!',(admin?'Pedido de '+o.name:'Gracias, '+o.name.split(' ')[0])+' · '+(o.code||''))}
 function popMsg(t,txt,ms=1000,del){const b=$('#okPop');$('#okPopT').textContent=t;$('#okPopTxt').textContent=txt;$('#okPopI').textContent=del?'🗑':'✓';$('#okPopI').classList.toggle('del',!!del);
@@ -672,6 +683,7 @@ $('#delOpen').onclick=async()=>{const box=$('#delList');box.innerHTML='<p class=
  box.innerHTML=rows.length?rows.map(r=>{const o=r.data||{},tot=o.total,lt=o.list_total||o.listTotal;return `<div class="delr"><div class="oh"><strong>${esc(o.name||'')}</strong><span class="tag">${esc(r.code)}</span></div>
   <div class="note">${esc(itemsTxt(o.items||{}))} · ${money(tot)}${lt&&lt>tot?' (lista '+money(lt)+')':''} · Retiro ${esc(fdate(o.pickup_date||o.date))}</div>
   <div>Eliminado por <b>${esc(r.deleted_email||'—')}</b> el ${esc(ftime(r.deleted_at))}</div>${r.reason?`<div class="note">Motivo: ${esc(r.reason)}</div>`:''}</div>`}).join(''):'<p class="note">No hay pedidos eliminados.</p>'};
+$('#zoomBox').onclick=closeZoom;addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#zoomBox').hidden)closeZoom()});
 $('#delNo').onclick=()=>{$('#delBox').hidden=true};
 
 /* ---------- ver contraseña ---------- */
