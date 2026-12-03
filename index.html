@@ -742,6 +742,7 @@ function route(){
  $('#pinTitle').textContent=reg?'Crear cuenta':'Administrar';$('#pinGo').textContent=reg?'Crear cuenta':'Entrar';$('#pin2Row').hidden=!reg;$('#pinGo').hidden=false;$('#pinErr').style.color='';
  if(reg){$('#vTienda').hidden=false;$('#pinBox').hidden=false;return}
  const a=h==='#admin',c=h==='#mis-pedidos',t=!a&&!c;
+ document.documentElement.style.zoom=a?'.82':'.9';
  $('#vTienda').hidden=!t;$('#vAdmin').hidden=!a;$('#vCuenta').hidden=!c;$('#nTienda').classList.toggle('on',t);$('#nAdmin').classList.toggle('on',a);$('#nCuenta').classList.toggle('on',c);
  if(c){renderMine();refreshMine();scrollTo(0,0)}
  $('#pinBox').hidden=!(a&&!unlocked);if(a&&!unlocked)setTimeout(()=>$('#pin').focus(),50);if(a)renderAdmin()}
