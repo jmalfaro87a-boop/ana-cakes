@@ -1,9 +1,9 @@
 // Ana Cakes: service worker sencillo.
 // La página siempre se pide primero a internet (así cada cambio llega enseguida);
 // las fotos y archivos se guardan para que abra rápido. Supabase nunca se guarda.
-const CACHE = 'anacakes-v15';
+const CACHE = 'anacakes-v16';
 const BASE = ['./', 'index.html', 'supabase.min.js', 'hero.jpg', 'muffin.jpg',
-  'queque-pequeno.jpg', 'queque-mediano.jpg', 'queque-grande.jpg', 'queque-grande-hd.jpg', 'queque-pequeno-hd.jpg', 'icons/icon-192.png'];
+  'queque-pequeno.jpg', 'queque-mediano.jpg', 'queque-grande.jpg', 'queque-grande-hd.jpg', 'queque-pequeno-hd.jpg', 'muffin-hd.jpg', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
 });
