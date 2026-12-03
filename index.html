@@ -389,16 +389,18 @@ function startDemo(msg){demo=true;db=null;sellers=[...new Set([...sellers,...lsG
 
 /* ---------- WhatsApp y avisos ---------- */
 const wa=(n,t)=>`https://wa.me/${n}?text=${encodeURIComponent(t)}`;
-function waMsg(o){const f=(o.name||'').split(' ')[0],c=o.code||o.id;
+const SITE='https://jmalfaro87a-boop.github.io/ana-cakes/';
+const orderLink=o=>SITE+'#mis-pedidos?c='+encodeURIComponent(o.code||o.id)+'&t='+p8(o.phone);
+function waMsg(o){const f=(o.name||'').split(' ')[0],c=o.code||o.id,lk='\n\nVer tu pedido: '+orderLink(o);
  const pay=o.paid?'Pago recibido. ¡Muchas gracias!':o.pay==='sinpe'?`Pago por SINPE Móvil a 8603 0187 o 6051 0170 (${money(o.total)}), con el código ${c} en el detalle.`:`Pago en efectivo al retirar: ${money(o.total)}.`;
  const det=`Pedido ${c}\n${itemsTxt(o.items||{})}\nTotal: ${money(o.total)}\nRetiro: ${fdate(o.date)}`;
- const ver=`\n\nPuedes ver el estado en «Mis pedidos» con tu teléfono y el código ${c}.`;
+ const ver=`\n\nVer el estado de tu pedido: ${orderLink(o)}`;
  return ({pendiente:`¡Hola ${f}! Gracias por tu pedido en Ana Cakes.\n\n${det}\n\n${pay}\nTe confirmamos pronto.${ver}`,
   confirmado:`¡Hola ${f}! Tu pedido de Ana Cakes está en firme.\n\n${det}\n\n${pay}${ver}`,
   horno:`¡Hola ${f}! Tu pedido ${c} de Ana Cakes ya se está horneando.${ver}`,
-  listo:`¡Hola ${f}! Tu pedido ${c} de Ana Cakes está listo para recoger.\n\n${itemsTxt(o.items||{})}\n${o.paid?'Pago recibido. ¡Gracias!':'Total a pagar: '+money(o.total)}`,
-  entregado:`¡Gracias por tu compra, ${f}! Que disfrutes tus queques. Feliz Navidad de parte de Ana Cakes.`,
-  cancelado:`Hola ${f}, tu pedido ${c} de Ana Cakes fue cancelado. Si tienes alguna duda, escríbenos.`})[o.status]||''}
+  listo:`¡Hola ${f}! Tu pedido ${c} de Ana Cakes está listo para recoger.\n\n${itemsTxt(o.items||{})}\n${o.paid?'Pago recibido. ¡Gracias!':'Total a pagar: '+money(o.total)}${lk}`,
+  entregado:`¡Gracias por tu compra, ${f}! Que disfrutes tus queques. Feliz Navidad de parte de Ana Cakes.${lk}`,
+  cancelado:`Hola ${f}, tu pedido ${c} de Ana Cakes fue cancelado. Si tienes alguna duda, escríbenos.${lk}`})[o.status]||''}
 function checkNew(){
  if(!unlocked||!loaded)return;
  const seen=lsGet('ac-seen',null),ids=orders.map(o=>o.id);
@@ -616,7 +618,7 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();const ph=p8($('#lPhone').v
  if(!o)return $('#lErr').textContent='No encontramos un pedido con ese teléfono y código.';
  $('#lErr').textContent='';lsSet('ac-me',{phone:o.phone,name:o.name,code:c});renderMine()};
 async function refreshMine(){const me=lsGet('ac-me',null);if(!sb||!me)return;if(!me.code){lsSet('ac-me',null);return renderMine()}
- const{data,error}=await sb.rpc('my_orders',{p_phone:me.phone,p_code:me.code});if(error)return;mine=(data||[]).map(fromRow);mineFetched=true;renderMine()}
+ const{data,error}=await sb.rpc('my_orders',{p_phone:me.phone,p_code:me.code});if(error)return;mine=(data||[]).map(fromRow);mineFetched=true;if(mine[0]&&!me.name)lsSet('ac-me',{...me,name:mine[0].name});renderMine()}
 setInterval(()=>{if(location.hash==='#mis-pedidos'&&!document.hidden)refreshMine()},30000);
 function renderMine(){
  const me=lsGet('ac-me',null),box=$('#mine');
@@ -651,7 +653,11 @@ $('#pinForm').onsubmit=async e=>{e.preventDefault();
   if(error||!await isAdmin()){if(!error)await sb.auth.signOut();return $('#pinErr').textContent=error?(/invalid login/i.test(error.message)?'Correo o contraseña incorrectos.':'No se pudo entrar: '+error.message+(error.status?' ('+error.status+')':'')):'Esta cuenta no es administradora.'}
   unlocked=true;$('#pinErr').textContent='';$('#pin').value='';$('#pinBox').hidden=true;startAdmin();route();return}
  if($('#pin').value===PIN){unlocked=true;try{sessionStorage.setItem('ac-pin','1')}catch(x){}$('#pinBox').hidden=true;$('#pin').value='';checkNew();route()}else $('#pinErr').textContent='PIN incorrecto.'};
-function route(){const h=location.hash,reg=!!sb&&h==='#registro';
+function route(){
+ if(location.hash.startsWith('#mis-pedidos?')){const q=new URLSearchParams(location.hash.split('?')[1]),c=(q.get('c')||'').trim().toUpperCase(),t=p8(q.get('t')||'');
+  if(c&&t.length===8){const me=lsGet('ac-me',null);if(!me||me.code!==c||me.phone!==t){lsSet('ac-me',{phone:t,name:'',code:c});mine=[];mineFetched=false}}
+  history.replaceState(null,'',location.pathname+location.search+'#mis-pedidos')}
+ const h=location.hash,reg=!!sb&&h==='#registro';
  $('#pinTitle').textContent=reg?'Crear cuenta':'Administrar';$('#pinGo').textContent=reg?'Crear cuenta':'Entrar';$('#pin2Row').hidden=!reg;$('#pinGo').hidden=false;$('#pinErr').style.color='';
  if(reg){$('#vTienda').hidden=false;$('#pinBox').hidden=false;return}
  const a=h==='#admin',c=h==='#mis-pedidos',t=!a&&!c;
