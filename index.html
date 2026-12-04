@@ -156,11 +156,15 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .pstages .chip span{margin-left:6px}
 .punits{gap:4px 14px}.punits b{color:var(--gold)}
 .pdate{margin:14px 2px 6px;font-size:14px;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
-.pcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold2);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:6px}
+.pday{margin:12px 0 6px;padding:7px 12px;border:1px solid var(--gold2);border-radius:12px;background:var(--soft);display:grid;gap:2px}
+.pdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}.pdh b{color:var(--gold)}.pdh small{color:var(--mute);white-space:nowrap;font-weight:700}
+.pq{display:flex;flex-wrap:wrap;gap:0 12px;font-size:14px}.pq b{color:var(--gold);font-size:15px}
+.pcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold2);border-radius:12px;padding:9px 12px;margin-bottom:6px;display:grid;gap:3px}
+.pcard .oh strong{font-size:15px}.pcard .note{font-size:13px}
 .pcard[data-s=horno]{border-left-color:#e07a2e}.pcard[data-s=listo]{border-left-color:#3fbf6a}
-.pitems{font-weight:700}
-.pseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:4px}
-.pseg button{min-height:42px;border:0;border-right:1px solid var(--line);background:var(--field);color:var(--mute);font:inherit;font-weight:700;cursor:pointer}
+.pitems{font-weight:700;font-size:14px}
+.pseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:3px}
+.pseg button{min-height:34px;font-size:14px;border:0;border-right:1px solid var(--line);background:var(--field);color:var(--mute);font:inherit;font-weight:700;cursor:pointer}
 .pseg button:last-child{border-right:0}.pseg button[aria-pressed=true]{background:var(--soft);color:var(--gold)}
 .paysum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .prodday h3{font-family:Marcellus,serif;font-size:20px;color:var(--gold);margin-bottom:8px}
@@ -654,9 +658,13 @@ function renderAdmin(){
   const u={u:0,p:0,m:0,g:0};os.forEach(o=>PRODS.forEach(p=>u[p.k]+=+(o.items||{})[p.k]||0));
   const UL={u:['porción','porciones'],p:['pequeño 1 lb','pequeños 1 lb'],m:['mediano 1,5 lb','medianos 1,5 lb'],g:['grande 2 lb','grandes 2 lb']};
   let lastD=null;
+  const QL={u:['porción','porciones'],p:['pequeño 1 lb','pequeños 1 lb'],m:['mediano 1,5 lb','medianos 1,5 lb'],g:['grande 2 lb','grandes 2 lb']};
+  const dayHead=d=>{const ds=os.filter(o=>(o.date||'')===d),t={u:0,p:0,m:0,g:0};ds.forEach(o=>PRODS.forEach(p=>t[p.k]+=+(o.items||{})[p.k]||0));
+   return `<div class="pday"><div class="pdh"><span>Por entregar: <b>${esc(fdate(d).toLowerCase())}</b></span><small>${ds.length} pedido${ds.length>1?'s':''}</small></div>
+    <div class="pq">${PRODS.filter(p=>t[p.k]).map(p=>`<span><b>${t[p.k]}</b> ${QL[p.k][t[p.k]===1?0:1]}</span>`).join('')}</div></div>`};
   $('#prodList').innerHTML=`<div class="fchips pstages">${STG.map(([k,l,f])=>`<button type="button" class="chip" data-stage="${k}" aria-pressed="${k===cur[0]}">${l}<span>${orders.filter(f).length}</span></button>`).join('')}</div>
    ${os.length?`<div class="paysum punits"><span>${cur[0]==='hornear'?'Falta hornear':cur[0]==='horno'?'En el horno':'Listo para entregar'}:</span>${PRODS.filter(p=>u[p.k]).map(p=>`<span><b>${u[p.k]}</b> ${UL[p.k][u[p.k]===1?0:1]}</span>`).join('')}</div>`:''}
-   ${os.length?os.map(o=>{const h=(o.date||'')!==lastD?`<h4 class="pdate">Retiro: ${esc(fdate(o.date))}</h4>`:'';lastD=o.date||'';
+   ${os.length?os.map(o=>{const h=(o.date||'')!==lastD?dayHead(o.date||''):'';lastD=o.date||'';
     return h+`<div class="pcard" data-s="${esc(o.status)}"><div class="oh"><strong>${esc(o.name)}</strong><span class="tag">${esc(o.code||o.id)}</span></div>
      <div class="pitems">${esc(itemsTxt(o.items||{}))}</div>
      ${o.notes?`<div class="note">Nota: ${esc(o.notes)}</div>`:''}
