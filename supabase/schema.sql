@@ -192,3 +192,20 @@ end $$;
 revoke all on function log_order_delete() from public;
 drop trigger if exists orders_log_delete on orders;
 create trigger orders_log_delete before delete on orders for each row execute function log_order_delete();
+
+-- ---------- Registro de cancelados (misma tabla que eliminados) ----------
+alter table deleted_orders add column if not exists kind text not null default 'eliminado'
+  check (kind in ('eliminado','cancelado'));
+
+create or replace function log_order_cancel() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'cancelado' and old.status is distinct from 'cancelado' then
+    insert into deleted_orders (code, data, deleted_by, deleted_email, reason, kind)
+    values (new.code, to_jsonb(new), auth.uid(), coalesce(auth.jwt()->>'email', ''), coalesce(new.log->>'motivo', ''), 'cancelado');
+  end if;
+  return new;
+end $$;
+revoke all on function log_order_cancel() from public;
+drop trigger if exists orders_log_cancel on orders;
+create trigger orders_log_cancel after update of status on orders for each row execute function log_order_cancel();

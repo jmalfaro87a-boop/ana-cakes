@@ -151,7 +151,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .srow:last-child{border-bottom:0}.srow:active{background:rgba(255,255,255,.04)}
 .srow[data-s=entregado]{border-left-color:var(--green)}.srow[data-s=cancelado]{border-left-color:var(--red);opacity:.6}.srow[data-s=listo]{border-left-color:var(--gold)}
 .sn,.sm{display:grid;gap:1px}.sm{text-align:right;flex:none}.sn b{font-size:15px}.sn small,.sm small{font-size:12px;color:var(--mute)}.sm .price{font-size:16px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}.dot.ok{background:#3fbf6a}.dot.due{background:#e0545b}
+.pm{font-size:11px;margin-right:4px;vertical-align:1px}
 .sopen{padding:8px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.15)}.sopen .ord{margin:0}.sclose{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px 8px}
 .pstages .chip span{margin-left:6px}
 .punits{gap:4px 14px}.punits b{color:var(--gold)}
@@ -263,7 +263,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
     <div id="selSum"></div>
     <div class="fchips" id="vMode" role="group" aria-label="Vista"></div>
     <div id="list"></div>
-    <p style="text-align:center"><button type="button" class="btn" id="delOpen">Ver pedidos eliminados</button></p>
+    <p style="text-align:center"><button type="button" class="btn" id="delOpen">Ver eliminados y cancelados</button></p>
   </section>
   <section id="tNuevo" hidden><div class="panel" id="formAdmin"></div></section>
   <section id="tCli" hidden><div class="filters"><input id="qc" type="search" placeholder="Buscar cliente por nombre o teléfono" aria-label="Buscar clientes"></div><div id="cliList"></div></section>
@@ -306,7 +306,8 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
   <div class="oa" style="justify-content:center"><button type="button" class="btn" id="edNo">Cancelar</button><button class="btn pri" type="submit">Guardar cambios</button></div>
 </form></div>
 <div class="modal" id="delBox" hidden><div class="panel" style="text-align:left;max-height:92vh;overflow:auto;width:min(560px,100%)">
-  <h2 class="script" style="font-size:36px;text-align:center;margin:0">Pedidos eliminados</h2>
+  <h2 class="script" style="font-size:36px;text-align:center;margin:0">Eliminados y cancelados</h2>
+  <div class="fchips" id="delF"><button type="button" class="chip" data-dk="" aria-pressed="true">Todos</button><button type="button" class="chip" data-dk="eliminado" aria-pressed="false">Eliminados</button><button type="button" class="chip" data-dk="cancelado" aria-pressed="false">Cancelados</button></div>
   <div id="delList"></div>
   <div class="oa" style="justify-content:center"><button type="button" class="btn" id="delNo">Cerrar</button></div>
 </div></div>
@@ -336,7 +337,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 </form></div>
 
 <div class="modal" id="cfBox" hidden><div class="panel">
-  <h2 class="script" style="font-size:34px;text-align:center;margin:0">Eliminar pedido</h2>
+  <h2 class="script" id="cfTitle" style="font-size:34px;text-align:center;margin:0">Eliminar pedido</h2>
   <p id="cfMsg"></p>
   <label style="text-align:left">Motivo (opcional)<input id="cfWhy" autocomplete="off" placeholder="Ej.: pedido duplicado, cliente canceló…"></label>
   <p class="note" id="cfWho" style="margin:0"></p>
@@ -434,7 +435,7 @@ const store={
    for(const o of orders.filter(o=>p8(o.phone)===old))await db.collection('orders').doc(o.id).update({name:v.name,phone:np})}
   else{const cs=lsGet(LS+'-c',{});delete cs[old];cs[np]=doc;lsSet(LS+'-c',cs);setCust(Object.entries(cs).map(([id,x])=>({id,...x})));
    const a=lsLoad().map(o=>p8(o.phone)===old?{...o,name:v.name,phone:np}:o);lsSave(a);setOrders(a)}},
- async del(id,why){if(sb){if(why){const o=orders.find(x=>x.id===id);const r0=await sb.from('orders').update(toPatch(o,{motivo:why})).eq('code',id);if(r0.error)throw r0.error}
+ async del(id,why){if(sb){if(why||(orders.find(x=>x.id===id)?._log||{}).motivo){const o=orders.find(x=>x.id===id);const r0=await sb.from('orders').update(toPatch(o,{motivo:why||''})).eq('code',id);if(r0.error)throw r0.error}
    const{data,error}=await sb.from('orders').delete().eq('code',id).select('code');if(error)throw error;if(data&&!data.length)throw new Error('sin permiso');refresh();return}
   {const o=orders.find(x=>x.id===id);lsSet('ac-deleted',[{code:id,data:o,deleted_email:adminEmail||'este dispositivo',reason:why||'',deleted_at:new Date().toISOString()},...lsGet('ac-deleted',[])])}
   if(db){await db.collection('orders').doc(id).delete()}else{const a=lsLoad().filter(o=>o.id!==id);lsSave(a);setOrders(a)}}
@@ -595,7 +596,7 @@ const ordCard=o=>`<article class="ord" data-s="${esc(o.status)}">
   </article>`;
 const ordRow=o=>`<button type="button" class="srow" data-ro="${esc(o.id)}" data-s="${esc(o.status)}">
  <span class="sn"><b>${esc(o.name)}</b><small>${esc(itemsTxt(o.items||{}))}</small></span>
- <span class="sm"><b class="price">${money(o.total)}</b><small><i class="dot ${o.paid?'ok':'due'}"></i>${o.paid?'Pagado':'Debe'} · ${esc(ST[o.status]||o.status)}</small></span></button>`;
+ <span class="sm"><b class="price">${money(o.total)}</b><small><span class="pm" aria-hidden="true">${o.paid?'✅':'❌'}</span>${o.paid?'Pagado':'Debe'} · ${esc(ST[o.status]||o.status)}</small></span></button>`;
 function renderAdmin(){
  const ok=orders.filter(live),act=ok.filter(o=>o.status!=='entregado'),sum=a=>a.reduce((t,o)=>t+(o.total||0),0);
  const FIL=[['activos','Activos',o=>act.includes(o)],['pendiente','Recibido'],['confirmado','En firme'],['horno','En horno'],['listo','Listo'],['entregado','Entregado'],['cancelado','Cancelado'],
@@ -666,15 +667,19 @@ function renderAdmin(){
  }
 }
 $('#list').addEventListener('change',async e=>{const v=e.target.closest('[data-sel]');if(v){let val=v.value;if(val==='__otro'){val=await askSeller();if(!val)return renderAdmin()}
-  try{await store.upd(v.dataset.sel,{seller:val})}catch(x){alert('No se pudo guardar el vendedor.');renderAdmin()}return}const s=e.target.closest('[data-st]');if(!s)return;try{await store.upd(s.dataset.st,{status:s.value,['t_'+s.value]:new Date().toISOString()})}catch(x){renderAdmin()}});
-let cfId=null;
+  try{await store.upd(v.dataset.sel,{seller:val})}catch(x){alert('No se pudo guardar el vendedor.');renderAdmin()}return}const s=e.target.closest('[data-st]');if(!s)return;if(s.value==='cancelado')return openConfirm(s.dataset.st,'cancel');try{await store.upd(s.dataset.st,{status:s.value,['t_'+s.value]:new Date().toISOString()})}catch(x){renderAdmin()}});
+let cfId=null,cfMode='del';
+function openConfirm(id,mode){cfId=id;cfMode=mode;const o=orders.find(x=>x.id===id)||{},del=mode==='del';
+ $('#cfTitle').textContent=del?'Eliminar pedido':'Cancelar pedido';
+ $('#cfMsg').textContent=del?`¿Seguro que quieres eliminar el pedido ${o.code||''} de ${o.name||''} (${money(o.total)})? Esto no se puede deshacer.`:`¿Seguro que quieres cancelar el pedido ${o.code||''} de ${o.name||''} (${money(o.total)})? El cliente lo verá como cancelado en «Mis pedidos».`;
+ $('#cfWhy').value='';$('#cfErr').textContent='';$('#cfYes').disabled=false;$('#cfYes').textContent=del?'Sí, eliminar':'Sí, cancelar pedido';$('#cfNo').textContent=del?'Cancelar':'No, volver';
+ $('#cfWho').textContent='Quedará registrado que lo '+(del?'eliminó':'canceló')+' '+(adminEmail||'tu usuario')+'.';$('#cfBox').hidden=false;$('#cfWhy').focus()}
 $('#list').addEventListener('click',async e=>{
  const ro=e.target.closest('[data-ro]');if(ro){const id=ro.dataset.ro;openOrd.has(id)?openOrd.delete(id):openOrd.add(id);return renderAdmin()}
  const w=e.target.closest('[data-wa]');if(w){const o=orders.find(x=>x.id===w.dataset.wa);if(o&&!o['n_'+o.status])try{await store.upd(o.id,{['n_'+o.status]:new Date().toISOString()})}catch(x){}return}
  const p=e.target.closest('[data-pay-t]');if(p){const o=orders.find(x=>x.id===p.dataset.payT);p.disabled=true;try{await store.upd(o.id,{paid:!o.paid,paidAt:o.paid?null:new Date().toISOString()})}catch(x){p.disabled=false}return}
  const ed=e.target.closest('[data-edo]');if(ed)return openEdit(ed.dataset.edo);
- const d=e.target.closest('[data-del]');if(d){cfId=d.dataset.del;const o=orders.find(x=>x.id===cfId);$('#cfMsg').textContent=`¿Seguro que quieres eliminar el pedido ${o?.code||''} de ${o?.name||''} (${money(o?.total)})? Esto no se puede deshacer.`;
-  $('#cfWhy').value='';$('#cfErr').textContent='';$('#cfYes').disabled=false;$('#cfWho').textContent=adminEmail?'Quedará registrado que lo eliminó '+adminEmail+'.':'Quedará registrado quién lo eliminó.';$('#cfBox').hidden=false}
+ const d=e.target.closest('[data-del]');if(d)openConfirm(d.dataset.del,'del');
 });
 $('#cliList').addEventListener('click',e=>{const a=e.target.closest('[data-find]');if(!a)return;e.preventDefault();$('#q').value=a.dataset.find;$('#fS').value='todos';showTab('lista')});
 $('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;$('#fS').value=b.dataset.goto;$('#q').value='';showTab('lista')});
@@ -697,8 +702,12 @@ $('#cuForm').onsubmit=async e=>{e.preventDefault();const name=$('#cuName').value
  if(p8(phone).length<8)return $('#cuErr').textContent='Escribe un teléfono de 8 dígitos.';
  $('#cuErr').textContent='Guardando…';
  try{await store.updCust(cuId,{name,phone,notes});$('#cuBox').hidden=true;cuId=null}catch(x){$('#cuErr').textContent='No se pudo guardar: '+(x.message||x)}};
-$('#cfNo').onclick=()=>{$('#cfBox').hidden=true;cfId=null};
+$('#cfNo').onclick=()=>{$('#cfBox').hidden=true;cfId=null;if(cfMode==='cancel')renderAdmin()};
 $('#cfYes').onclick=async()=>{if(!cfId)return;const o=orders.find(x=>x.id===cfId)||{},why=$('#cfWhy').value.trim();$('#cfYes').disabled=true;
+ if(cfMode==='cancel'){try{await store.upd(cfId,{status:'cancelado',t_cancelado:new Date().toISOString(),motivo:why});
+   if(!sb)lsSet('ac-deleted',[{code:o.code,data:{...o},deleted_email:adminEmail||'este dispositivo',reason:why,kind:'cancelado',deleted_at:new Date().toISOString()},...lsGet('ac-deleted',[])]);
+   $('#cfBox').hidden=true;cfId=null;popMsg('Pedido cancelado',`${o.name||''} · ${o.code||''}${adminEmail?' · por '+adminEmail:''}`,1500,true)}
+  catch(x){$('#cfYes').disabled=false;$('#cfErr').textContent='No se pudo cancelar: '+(x.message||x)}return}
  try{await store.del(cfId,why);$('#cfBox').hidden=true;cfId=null;popMsg('Pedido eliminado',`${o.name||''} · ${o.code||''}${adminEmail?' · por '+adminEmail:''}`,1500,true)}
  catch(x){$('#cfYes').disabled=false;$('#cfErr').textContent='No se pudo eliminar: '+(x.message||x)}};
 /* ---------- editar pedido ---------- */
@@ -728,11 +737,16 @@ $('#edForm').onsubmit=async e=>{e.preventDefault();const o=orders.find(x=>x.id==
  const p={items,total:t,listTotal:t<list?list:null,date:$('#edDate').value,pay:$('#edPay').value,notes:$('#edNotes').value.trim(),seller:sv,editedAt:new Date().toISOString(),editedBy:adminEmail};
  try{await store.upd(edId,p);$('#edBox').hidden=true;popMsg('Pedido actualizado',`${o.name} · ${o.code}${t<list?' · cobra '+money(t):''}`)}catch(x){err.textContent='No se pudo guardar: '+(x.message||x)}};
 /* ---------- pedidos eliminados ---------- */
-$('#delOpen').onclick=async()=>{const box=$('#delList');box.innerHTML='<p class="note">Cargando…</p>';$('#delBox').hidden=false;let rows=lsGet('ac-deleted',[]);
- if(sb){const{data,error}=await sb.from('deleted_orders').select('*').order('deleted_at',{ascending:false});if(error)return box.innerHTML='<p class="err">No se pudo cargar: '+esc(error.message)+'</p>';rows=data||[]}
+let delRows=[],delK='';
+function renderDel(){const box=$('#delList'),rows=delRows.filter(r=>!delK||(r.kind||'eliminado')===delK);
+ $('#delF').querySelectorAll('[data-dk]').forEach(b=>{const k=b.dataset.dk;b.setAttribute('aria-pressed',k===delK);b.innerHTML=b.textContent.replace(/\s*\d+$/,'')+` <span>${delRows.filter(r=>!k||(r.kind||'eliminado')===k).length}</span>`});
  box.innerHTML=rows.length?rows.map(r=>{const o=r.data||{},tot=o.total,lt=o.list_total||o.listTotal;return `<div class="delr"><div class="oh"><strong>${esc(o.name||'')}</strong><span class="tag">${esc(r.code)}</span></div>
   <div class="note">${esc(itemsTxt(o.items||{}))} · ${money(tot)}${lt&&lt>tot?' (lista '+money(lt)+')':''} · Retiro ${esc(fdate(o.pickup_date||o.date))}</div>
-  <div>Eliminado por <b>${esc(r.deleted_email||'—')}</b> el ${esc(ftime(r.deleted_at))}</div>${r.reason?`<div class="note">Motivo: ${esc(r.reason)}</div>`:''}</div>`}).join(''):'<p class="note">No hay pedidos eliminados.</p>'};
+  <div><span class="tag ${(r.kind||'eliminado')==='cancelado'?'due':''}">${(r.kind||'eliminado')==='cancelado'?'Cancelado':'Eliminado'}</span> por <b>${esc(r.deleted_email||'—')}</b> el ${esc(ftime(r.deleted_at))}</div>${r.reason?`<div class="note">Motivo: ${esc(r.reason)}</div>`:''}</div>`}).join(''):`<p class="note">No hay pedidos ${delK==='cancelado'?'cancelados':delK==='eliminado'?'eliminados':'eliminados ni cancelados'}.</p>`}
+$('#delOpen').onclick=async()=>{const box=$('#delList');box.innerHTML='<p class="note">Cargando…</p>';$('#delBox').hidden=false;delK='';delRows=lsGet('ac-deleted',[]);
+ if(sb){const{data,error}=await sb.from('deleted_orders').select('*').order('deleted_at',{ascending:false});if(error)return box.innerHTML='<p class="err">No se pudo cargar: '+esc(error.message)+'</p>';delRows=data||[]}
+ renderDel()};
+$('#delF').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;delK=b.dataset.dk;renderDel()});
 $('#zoomBox').onclick=closeZoom;addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#zoomBox').hidden)closeZoom()});
 $('#delNo').onclick=()=>{$('#delBox').hidden=true};
 
