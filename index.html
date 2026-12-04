@@ -110,7 +110,7 @@ button.stat{text-align:left;font:inherit;color:inherit;cursor:pointer}button.sta
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .stat b{display:block;font-family:Marcellus,serif;font-size:clamp(20px,4vw,28px);color:var(--gold);white-space:nowrap}
 .stat span{font-size:13px;color:var(--mute)}
-.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.filters>*{flex:1 1 260px}
 .filters input{flex:1 1 200px}
 .sel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.sel select{flex:1;min-height:38px;padding:6px 10px}
 .selsum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
@@ -144,6 +144,8 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
 .fchips .chip{flex:none;min-height:40px;padding:6px 14px;font-size:14px}
 .fchips .chip span{opacity:.75;margin-left:4px}
+.dayf{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}.dayf select{flex:1;min-width:0}
+.dsum{border-color:var(--gold2)}
 .paysum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .prodday h3{font-family:Marcellus,serif;font-size:20px;color:var(--gold);margin-bottom:8px}
 .bars{display:grid;gap:6px}
@@ -236,9 +238,11 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
   <section id="tLista">
     <div class="filters">
       <input id="q" type="search" placeholder="Buscar por nombre, teléfono, código o vendedor" aria-label="Buscar pedidos">
+      <label class="dayf">Pedidos realizados el<select id="fD" aria-label="Filtrar por día en que se hizo el pedido"><option value="">Todos los días</option></select></label>
       <select id="fS" aria-label="Filtrar por estado" hidden><option value="activos">Activos</option><option value="todos">Todos</option><option value="pendiente">Recibido</option><option value="confirmado">En firme</option><option value="horno">En horno</option><option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option><option value="debe">Por cobrar</option><option value="pagados">Pagados</option><option value="aviso">Sin avisar al cliente</option></select>
     </div>
     <div class="fchips" id="fChips" role="group" aria-label="Filtrar por estado"></div>
+    <div id="daySum"></div>
     <div id="paySum"></div>
     <div id="selSum"></div>
     <div id="list"></div>
@@ -345,6 +349,7 @@ const money=n=>'₡'+Math.round(n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g
 const hasDisc=o=>o.listTotal&&o.listTotal>o.total;
 const priceHtml=(o,sz=20)=>hasDisc(o)?`<span class="pdisc"><s>${money(o.listTotal)}</s> <b class="price" style="font-size:${sz}px">${money(o.total)}</b><span class="tag disc">Descuento ${money(o.listTotal-o.total)}</span></span>`:`<b class="price" style="font-size:${sz}px">${money(o.total)}</b>`;
 const totTxt=o=>hasDisc(o)?`~${money(o.listTotal)}~ *${money(o.total)}* (descuento ${money(o.listTotal-o.total)})`:money(o.total);
+const lday=s=>{if(!s)return'';const d=new Date(s);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const fdate=s=>{if(!s)return'Sin fecha';const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d).toLocaleDateString('es-CR',{weekday:'long',day:'numeric',month:'long'});return t[0].toUpperCase()+t.slice(1)};
 const totalOf=it=>PRODS.reduce((a,p)=>a+(+it[p.k]||0)*p.p,0);
@@ -554,6 +559,8 @@ function showTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.s
  $('#tLista').hidden=t!=='lista';$('#tNuevo').hidden=t!=='nuevo';$('#tProd').hidden=t!=='prod';$('#tCli').hidden=t!=='cli';renderAdmin()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $('#q').oninput=()=>renderAdmin();$('#qc').oninput=()=>renderAdmin();$('#fS').onchange=()=>renderAdmin();
+$('#fD').onchange=()=>{if($('#fD').value&&$('#fS').value==='activos')$('#fS').value='todos';renderAdmin()};
+$('#daySum').addEventListener('click',e=>{if(e.target.id==='dClr'){$('#fD').value='';$('#fS').value='activos';renderAdmin()}});
 
 function renderAdmin(){
  const ok=orders.filter(live),act=ok.filter(o=>o.status!=='entregado'),sum=a=>a.reduce((t,o)=>t+(o.total||0),0);
@@ -565,7 +572,9 @@ function renderAdmin(){
     ['pagados',money(sum(ok.filter(o=>o.paid))),'Cobrado'],['debe',money(sum(ok.filter(o=>!o.paid))),'Por cobrar']]
    .map(([f,v,l])=>`<button type="button" class="stat${tab==='lista'&&$('#fS').value===f?' on':''}" data-goto="${f}"><b>${v}</b><span>${l}</span></button>`).join('')}`;
  if(tab==='lista'){
-  const q=$('#q').value.trim().toLowerCase(),fs=$('#fS').value,match=o=>!q||[o.name,o.phone,o.code,o.seller].join(' ').toLowerCase().includes(q);
+  const dF=$('#fD').value,q=$('#q').value.trim().toLowerCase(),fs=$('#fS').value,match=o=>(!dF||lday(o.at)===dF)&&(!q||[o.name,o.phone,o.code,o.seller].join(' ').toLowerCase().includes(q));
+  {const cnt={};orders.forEach(o=>{const d=lday(o.at);if(d)cnt[d]=(cnt[d]||0)+1});const ds=Object.keys(cnt).sort().reverse(),t=today(),y=lday(Date.now()-864e5);
+   $('#fD').innerHTML='<option value="">Todos los días</option>'+(dF&&!cnt[dF]?`<option value="${dF}">${esc(fdate(dF))} (0)</option>`:'')+ds.map(d=>`<option value="${d}"${d===dF?' selected':''}>${d===t?'Hoy · ':d===y?'Ayer · ':''}${esc(fdate(d))} (${cnt[d]})</option>`).join('');$('#fD').value=dF}
   const fn=(FIL.find(f=>f[0]===fs)||FIL[0])[2];
   $('#fChips').innerHTML=FIL.map(([k,lb,f])=>{const n=orders.filter(o=>f(o)&&match(o)&&(selF===null||(o.seller||'')===selF)).length;return `<button type="button" class="chip" data-f2="${k}" aria-pressed="${fs===k}">${lb}<span>${n}</span></button>`}).join('');
   const bySel=o=>selF===null||(o.seller||'')===selF;
@@ -579,6 +588,12 @@ function renderAdmin(){
    <div class="selr tot"><span data-c=" · ${ok.length} pedido${ok.length===1?'':'s'}">Total</span><span data-l="Pedidos">${ok.length}</span><span data-l="Ventas">${money(sum(ok))}</span><span data-l="Cobrado">${money(sum(ok.filter(o=>o.paid)))}</span><span data-l="Por cobrar">${money(sum(ok.filter(o=>!o.paid)))}</span>${uHtml(units(ok))}</div></div>
    <p class="note" style="margin:6px 0 0">${selF!==null?'<button type="button" class="btn" data-self="__all">Ver todos los vendedores</button>':'Toca un vendedor para ver solo sus pedidos. No incluye cancelados.'}</p></details>`;
   let l=orders.filter(o=>fn(o)&&match(o)&&bySel(o));
+  if(dF){const os=orders.filter(o=>match(o)&&bySel(o)),lv=os.filter(live),u=units(lv);
+   $('#daySum').innerHTML=`<div class="paysum dsum"><span>Pedidos del <b>${esc(fdate(dF).toLowerCase())}</b>: <b>${os.length}</b>${os.length-lv.length?` (${os.length-lv.length} cancelado${os.length-lv.length>1?'s':''})`:''}</span>
+    <span>Ventas <b class="price" style="font-size:18px">${money(sum(lv))}</b></span><span class="note">Cobrado ${money(sum(lv.filter(o=>o.paid)))} · Por cobrar ${money(sum(lv.filter(o=>!o.paid)))}</span>
+    <span class="note" style="flex-basis:100%">${PRODS.filter(p=>u[p.k]).map(p=>`<b>${u[p.k]}</b> ${UL[p.k][u[p.k]===1?0:1]}`).join(' · ')||'Sin unidades'}</span>
+    <button type="button" class="btn" id="dClr">Ver todos los días</button></div>`}
+  else $('#daySum').innerHTML='';
   if(fs==='pagados'){l=l.slice().sort((a,b)=>(b.paidAt||'').localeCompare(a.paidAt||''));const by=k=>sum(l.filter(o=>o.pay===k));
    $('#paySum').innerHTML=l.length?`<div class="paysum"><span>Cobrado: <b class="price" style="font-size:20px">${money(sum(l))}</b></span><span class="note">SINPE Móvil ${money(by('sinpe'))}</span><span class="note">Efectivo ${money(by('efectivo'))}</span></div>`:''}
   else $('#paySum').innerHTML='';
