@@ -153,6 +153,15 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .sn,.sm{display:grid;gap:1px}.sm{text-align:right;flex:none}.sn b{font-size:15px}.sn small,.sm small{font-size:12px;color:var(--mute)}.sm .price{font-size:16px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}.dot.ok{background:#3fbf6a}.dot.due{background:#e0545b}
 .sopen{padding:8px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.15)}.sopen .ord{margin:0}.sclose{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px 8px}
+.pstages .chip span{margin-left:6px}
+.punits{gap:4px 14px}.punits b{color:var(--gold)}
+.pdate{margin:14px 2px 6px;font-size:14px;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.pcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold2);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:6px}
+.pcard[data-s=horno]{border-left-color:#e07a2e}.pcard[data-s=listo]{border-left-color:#3fbf6a}
+.pitems{font-weight:700}
+.pseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:4px}
+.pseg button{min-height:42px;border:0;border-right:1px solid var(--line);background:var(--field);color:var(--mute);font:inherit;font-weight:700;cursor:pointer}
+.pseg button:last-child{border-right:0}.pseg button[aria-pressed=true]{background:var(--soft);color:var(--gold)}
 .paysum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .prodday h3{font-family:Marcellus,serif;font-size:20px;color:var(--gold);margin-bottom:8px}
 .bars{display:grid;gap:6px}
@@ -258,7 +267,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
   </section>
   <section id="tNuevo" hidden><div class="panel" id="formAdmin"></div></section>
   <section id="tCli" hidden><div class="filters"><input id="qc" type="search" placeholder="Buscar cliente por nombre o teléfono" aria-label="Buscar clientes"></div><div id="cliList"></div></section>
-  <section id="tProd" hidden><p class="sub">Lo que falta hornear o entregar, agrupado por fecha deseada.</p><div id="prodList"></div></section>
+  <section id="tProd" hidden><p class="sub">Toca la etapa de cada pedido para moverlo. Al marcarlo como entregado sale de esta lista.</p><div id="prodList"></div></section>
   <div id="mode"></div>
   <p class="oa" style="justify-content:center;margin:24px 0 0"><button class="btn" id="pwOpen" hidden>Cambiar contraseña</button><button class="btn" id="adminOut">Cerrar sesión de administración</button></p>
 </main>
@@ -384,7 +393,7 @@ function toPatch(o,p){const u={};for(const[k,v]of Object.entries(p)){
  else if(k==='motivo')u.log={...(u.log||o._log),motivo:v};
  else if(k.startsWith('t_'))u.log={...(u.log||o._log),[k.slice(2)]:v};
  else if(k.startsWith('n_'))u.notified={...(u.notified||o._n),[k.slice(2)]:v}}return u}
-let refT=0;const openDays=new Set();
+let refT=0;const openDays=new Set();let prodStage='hornear';
 let sellers=['Jessy Alfaro','Ana Lidieth'],selF=null,selOpen=false;
 const sellerList=()=>{const m=new Map();[...sellers,...orders.map(o=>o.seller||'')].forEach(n=>{n=(n||'').trim();if(n&&!m.has(n.toLowerCase()))m.set(n.toLowerCase(),n)});return[...m.values()]};
 const sellerOpts=(cur,empty)=>`<option value="">${empty}</option>`+sellerList().map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')+'<option value="__otro">Otro… (agregar vendedor)</option>';
@@ -639,17 +648,21 @@ function renderAdmin(){
    <span style="grid-column:1/-1"><button type="button" class="btn" style="min-height:38px;padding:4px 14px;font-size:14px" data-edit="${esc(c.id)}">Editar cliente</button></span></div>`).join(''):'<div class="empty">Aún no hay clientes. Se registran solos con cada pedido.</div>';
  }
  if(tab==='prod'){
-  const by={};act.forEach(o=>{(by[o.date||'']??={u:0,p:0,m:0,g:0,n:0});const d=by[o.date||''];PRODS.forEach(p=>d[p.k]+=+(o.items||{})[p.k]||0);d.n++});
-  const days=Object.keys(by).sort();
-  const max=Math.max(1,...days.flatMap(d=>PRODS.map(p=>by[d][p.k])));
-  $('#prodList').innerHTML=days.length?days.map(d=>{const os=act.filter(o=>(o.date||'')===d).sort((a,b)=>(a.at||'').localeCompare(b.at||'')),open=openDays.has(d);
-   return `<div class="panel prodday"><button type="button" class="dayhead" data-day="${esc(d)}" aria-expanded="${open}"><h3 style="margin:0">${esc(fdate(d))} <span class="note">· ${by[d].n} pedido${by[d].n>1?'s':''}</span></h3><span class="chev">${open?'Ocultar ▲':'Ver detalle ▼'}</span></button><div class="bars">
-   ${PRODS.filter(p=>by[d][p.k]).map(p=>`<div class="bar"><span>${p.k==='u'?'Porciones':p.n}</span><span class="t"><i style="width:${by[d][p.k]/max*100}%"></i></span><b>${by[d][p.k]}</b></div>`).join('')}</div>
-   ${open?`<div class="daydet"><div class="daysum"><span>Total del día <b>${money(sum(os))}</b></span><span>Cobrado <b>${money(sum(os.filter(o=>o.paid)))}</b></span><span>Por cobrar <b>${money(sum(os.filter(o=>!o.paid)))}</b></span></div>
-    ${os.map(o=>`<div class="dayo"><div class="oh"><strong>${esc(o.name)}</strong><span class="tag">${esc(ST[o.status]||o.status)}</span></div>
-     <div>${esc(itemsTxt(o.items||{}))} · ${priceHtml(o,16)}</div>
-     <div class="note">Tel. <a style="color:var(--gold)" href="https://wa.me/506${esc(p8(o.phone))}" target="_blank" rel="noopener">${esc(fph(o.phone))}</a> · ${esc(o.code||o.id)} · Pedido el ${esc(ftime(o.at))}${o.seller?' · Vendedor: '+esc(o.seller):''}</div>
-     <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado':(o.pay==='sinpe'?'Debe · SINPE':'Debe · Efectivo')}</span>${o.notes?`<span class="note">Nota: ${esc(o.notes)}</span>`:''}</div></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">Nada pendiente por hornear.</div>';
+  const STG=[['hornear','Por hornear',o=>o.status==='pendiente'||o.status==='confirmado'],['horno','En horno',o=>o.status==='horno'],['listo','Listos para entregar',o=>o.status==='listo']];
+  const cur=STG.find(x=>x[0]===prodStage)||STG[0],os=orders.filter(cur[2]).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||'').localeCompare(b.at||''));
+  const u={u:0,p:0,m:0,g:0};os.forEach(o=>PRODS.forEach(p=>u[p.k]+=+(o.items||{})[p.k]||0));
+  const UL={u:['porción','porciones'],p:['pequeño 1 lb','pequeños 1 lb'],m:['mediano 1,5 lb','medianos 1,5 lb'],g:['grande 2 lb','grandes 2 lb']};
+  let lastD=null;
+  $('#prodList').innerHTML=`<div class="fchips pstages">${STG.map(([k,l,f])=>`<button type="button" class="chip" data-stage="${k}" aria-pressed="${k===cur[0]}">${l}<span>${orders.filter(f).length}</span></button>`).join('')}</div>
+   ${os.length?`<div class="paysum punits"><span>${cur[0]==='hornear'?'Falta hornear':cur[0]==='horno'?'En el horno':'Listo para entregar'}:</span>${PRODS.filter(p=>u[p.k]).map(p=>`<span><b>${u[p.k]}</b> ${UL[p.k][u[p.k]===1?0:1]}</span>`).join('')}</div>`:''}
+   ${os.length?os.map(o=>{const h=(o.date||'')!==lastD?`<h4 class="pdate">Retiro: ${esc(fdate(o.date))}</h4>`:'';lastD=o.date||'';
+    return h+`<div class="pcard" data-s="${esc(o.status)}"><div class="oh"><strong>${esc(o.name)}</strong><span class="tag">${esc(o.code||o.id)}</span></div>
+     <div class="pitems">${esc(itemsTxt(o.items||{}))}</div>
+     ${o.notes?`<div class="note">Nota: ${esc(o.notes)}</div>`:''}
+     <div class="note">Tel. <a style="color:var(--gold)" href="https://wa.me/506${esc(p8(o.phone))}" target="_blank" rel="noopener">${esc(fph(o.phone))}</a> · <span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado':'Debe '+money(o.total)}</span>${o.seller?' · '+esc(o.seller):''}</div>
+     <div class="pseg" role="group" aria-label="Etapa">${[['hornear','Por hornear'],['horno','En horno'],['listo','Listo']].map(([k,l])=>`<button type="button" data-pst="${k}" data-id="${esc(o.id)}" aria-pressed="${k===cur[0]}">${l}</button>`).join('')}</div>
+     ${cur[0]==='listo'?`<div class="oa"><a class="btn wa" data-pwa="${esc(o.id)}" style="text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener" href="${esc(wa('506'+p8(o.phone),waMsg(o)))}">${o.n_listo?'Reenviar aviso':'Avisar que está listo'}</a><button type="button" class="btn pri" data-pst="entregado" data-id="${esc(o.id)}">Entregado ✓</button></div>`:''}
+    </div>`}).join(''):`<div class="empty">${cur[0]==='hornear'?'Nada pendiente por hornear.':cur[0]==='horno'?'No hay nada en el horno.':'No hay pedidos listos esperando entrega.'}</div>`}`;
  }
 }
 $('#list').addEventListener('change',async e=>{const v=e.target.closest('[data-sel]');if(v){let val=v.value;if(val==='__otro'){val=await askSeller();if(!val)return renderAdmin()}
@@ -669,7 +682,12 @@ $('#selSum').addEventListener('click',e=>{const b=e.target.closest('[data-self]'
 $('#selSum').addEventListener('toggle',e=>{selOpen=e.target.open},true);
 $('#vMode').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(!b)return;simpleV=b.dataset.vm==='simple';lsSet('ac-simple',simpleV);openOrd.clear();renderAdmin()});
 $('#fChips').addEventListener('click',e=>{const b=e.target.closest('[data-f2]');if(!b)return;$('#fS').value=b.dataset.f2;renderAdmin()});
-$('#prodList').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const d=b.dataset.day;openDays.has(d)?openDays.delete(d):openDays.add(d);renderAdmin()});
+$('#prodList').addEventListener('click',async e=>{
+ const sg=e.target.closest('[data-stage]');if(sg){prodStage=sg.dataset.stage;return renderAdmin()}
+ const w=e.target.closest('[data-pwa]');if(w){const o=orders.find(x=>x.id===w.dataset.pwa);if(o&&!o.n_listo)try{await store.upd(o.id,{n_listo:new Date().toISOString()})}catch(x){}return}
+ const b=e.target.closest('[data-pst]');if(!b)return;const o=orders.find(x=>x.id===b.dataset.id);if(!o)return;
+ const st={hornear:o.status==='pendiente'?'pendiente':'confirmado',horno:'horno',listo:'listo',entregado:'entregado'}[b.dataset.pst];if(st===o.status)return;
+ b.disabled=true;try{await store.upd(o.id,{status:st,['t_'+st]:new Date().toISOString()});popMsg(st==='entregado'?'Pedido entregado':'Pedido movido',`${o.name} · ${ST[st]}`,900)}catch(x){alert('No se pudo cambiar la etapa.');renderAdmin()}});
 let cuId=null;
 $('#cliList').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;cuId=b.dataset.edit;const c=(window.__cm||{})[cuId]||{};
  $('#cuName').value=c.name||'';$('#cuPhone').value=fph(c.phone||cuId);$('#cuNotes').value=c.notes||'';$('#cuErr').textContent='';$('#cuBox').hidden=false;$('#cuName').focus()});
