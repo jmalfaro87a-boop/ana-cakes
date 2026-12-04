@@ -146,6 +146,13 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
 .fchips .chip span{opacity:.75;margin-left:4px}
 .dayf{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}.dayf select{flex:1;min-width:0}
 .dsum{border-color:var(--gold2)}
+.srows{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 14px;border:0;border-bottom:1px solid var(--line);border-left:4px solid var(--gold2);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.srow:last-child{border-bottom:0}.srow:active{background:rgba(255,255,255,.04)}
+.srow[data-s=entregado]{border-left-color:var(--green)}.srow[data-s=cancelado]{border-left-color:var(--red);opacity:.6}.srow[data-s=listo]{border-left-color:var(--gold)}
+.sn,.sm{display:grid;gap:1px}.sm{text-align:right;flex:none}.sn b{font-size:15px}.sn small,.sm small{font-size:12px;color:var(--mute)}.sm .price{font-size:16px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}.dot.ok{background:#3fbf6a}.dot.due{background:#e0545b}
+.sopen{padding:8px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.15)}.sopen .ord{margin:0}.sclose{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px 8px}
 .paysum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .prodday h3{font-family:Marcellus,serif;font-size:20px;color:var(--gold);margin-bottom:8px}
 .bars{display:grid;gap:6px}
@@ -245,6 +252,7 @@ button.selr{cursor:pointer;background:rgba(255,255,255,.03)}button.selr.on{outli
     <div id="daySum"></div>
     <div id="paySum"></div>
     <div id="selSum"></div>
+    <div class="fchips" id="vMode" role="group" aria-label="Vista"></div>
     <div id="list"></div>
     <p style="text-align:center"><button type="button" class="btn" id="delOpen">Ver pedidos eliminados</button></p>
   </section>
@@ -562,6 +570,23 @@ $('#q').oninput=()=>renderAdmin();$('#qc').oninput=()=>renderAdmin();$('#fS').on
 $('#fD').onchange=()=>{if($('#fD').value&&$('#fS').value==='activos')$('#fS').value='todos';renderAdmin()};
 $('#daySum').addEventListener('click',e=>{if(e.target.id==='dClr'){$('#fD').value='';$('#fS').value='activos';renderAdmin()}});
 
+let simpleV=lsGet('ac-simple',true);const openOrd=new Set();
+const ordCard=o=>`<article class="ord" data-s="${esc(o.status)}">
+   <div class="oh"><strong>${esc(o.name)}</strong><span class="oa">${fresh.includes(o)?'<span class="tag new">Nuevo</span>':''}<span class="tag">${esc(o.code||o.id)} · ${o.src==='manual'?'Manual':'Web'}</span></span></div>
+   <div>${esc(itemsTxt(o.items||{}))}</div>
+   <div class="oh"><span>Retiro: <b>${esc(fdate(o.date))}</b></span>${priceHtml(o)}</div>
+   <div class="note">Tel. ${esc(fph(o.phone))} · ${o.pay==='sinpe'?'SINPE Móvil':'Efectivo'} · Pedido el ${esc(ftime(o.at))}${o.notes?' · '+esc(o.notes):''}${o.editedAt?` · <i>Editado${o.editedBy?' por '+esc(o.editedBy):''} el ${esc(ftime(o.editedAt))}</i>`:''}</div>
+   <label class="sel">Vendedor<select data-sel="${esc(o.id)}">${sellerOpts(o.seller||'','Sin asignar')}</select></label>
+   <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado'+(o.paidAt?' · '+esc(ftime(o.paidAt)):''):'Pendiente de pago'}</span>${o['n_'+o.status]?`<span class="tag sent">Cliente avisado: ${esc(ST[o.status])}</span>`:''}
+    <select data-st="${esc(o.id)}" aria-label="Estado">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>
+    <button class="btn" data-pay-t="${esc(o.id)}">${o.paid?'Marcar no pagado':'Marcar pagado'}</button>
+    <a class="btn wa" data-wa="${esc(o.id)}" style="text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener" href="${esc(wa('506'+p8(o.phone),waMsg(o)))}">${o['n_'+o.status]?'Reenviar aviso':'Avisar por WhatsApp'}</a>
+    <button class="btn" data-edo="${esc(o.id)}">Editar</button>
+    <button class="btn" data-del="${esc(o.id)}" aria-label="Eliminar pedido">Eliminar</button></div>
+  </article>`;
+const ordRow=o=>`<button type="button" class="srow" data-ro="${esc(o.id)}" data-s="${esc(o.status)}">
+ <span class="sn"><b>${esc(o.name)}</b><small>${esc(itemsTxt(o.items||{}))}</small></span>
+ <span class="sm"><b class="price">${money(o.total)}</b><small><i class="dot ${o.paid?'ok':'due'}"></i>${o.paid?'Pagado':'Debe'} · ${esc(ST[o.status]||o.status)}</small></span></button>`;
 function renderAdmin(){
  const ok=orders.filter(live),act=ok.filter(o=>o.status!=='entregado'),sum=a=>a.reduce((t,o)=>t+(o.total||0),0);
  const FIL=[['activos','Activos',o=>act.includes(o)],['pendiente','Recibido'],['confirmado','En firme'],['horno','En horno'],['listo','Listo'],['entregado','Entregado'],['cancelado','Cancelado'],
@@ -597,19 +622,9 @@ function renderAdmin(){
   if(fs==='pagados'){l=l.slice().sort((a,b)=>(b.paidAt||'').localeCompare(a.paidAt||''));const by=k=>sum(l.filter(o=>o.pay===k));
    $('#paySum').innerHTML=l.length?`<div class="paysum"><span>Cobrado: <b class="price" style="font-size:20px">${money(sum(l))}</b></span><span class="note">SINPE Móvil ${money(by('sinpe'))}</span><span class="note">Efectivo ${money(by('efectivo'))}</span></div>`:''}
   else $('#paySum').innerHTML='';
-  $('#list').innerHTML=l.length?l.map(o=>`<article class="ord" data-s="${esc(o.status)}">
-   <div class="oh"><strong>${esc(o.name)}</strong><span class="oa">${fresh.includes(o)?'<span class="tag new">Nuevo</span>':''}<span class="tag">${esc(o.code||o.id)} · ${o.src==='manual'?'Manual':'Web'}</span></span></div>
-   <div>${esc(itemsTxt(o.items||{}))}</div>
-   <div class="oh"><span>Retiro: <b>${esc(fdate(o.date))}</b></span>${priceHtml(o)}</div>
-   <div class="note">Tel. ${esc(fph(o.phone))} · ${o.pay==='sinpe'?'SINPE Móvil':'Efectivo'} · Pedido el ${esc(ftime(o.at))}${o.notes?' · '+esc(o.notes):''}${o.editedAt?` · <i>Editado${o.editedBy?' por '+esc(o.editedBy):''} el ${esc(ftime(o.editedAt))}</i>`:''}</div>
-   <label class="sel">Vendedor<select data-sel="${esc(o.id)}">${sellerOpts(o.seller||'','Sin asignar')}</select></label>
-   <div class="oa"><span class="tag ${o.paid?'paid':'due'}">${o.paid?'Pagado'+(o.paidAt?' · '+esc(ftime(o.paidAt)):''):'Pendiente de pago'}</span>${o['n_'+o.status]?`<span class="tag sent">Cliente avisado: ${esc(ST[o.status])}</span>`:''}
-    <select data-st="${esc(o.id)}" aria-label="Estado">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>
-    <button class="btn" data-pay-t="${esc(o.id)}">${o.paid?'Marcar no pagado':'Marcar pagado'}</button>
-    <a class="btn wa" data-wa="${esc(o.id)}" style="text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener" href="${esc(wa('506'+p8(o.phone),waMsg(o)))}">${o['n_'+o.status]?'Reenviar aviso':'Avisar por WhatsApp'}</a>
-    <button class="btn" data-edo="${esc(o.id)}">Editar</button>
-    <button class="btn" data-del="${esc(o.id)}" aria-label="Eliminar pedido">Eliminar</button></div>
-  </article>`).join(''):`<div class="empty">${orders.length?'Ningún pedido coincide con el filtro.':'Aún no hay pedidos. Comparte el link de la tienda o agrega uno en «Nuevo pedido».'}</div>`;
+  $('#vMode').innerHTML=`<button type="button" class="chip" data-vm="simple" aria-pressed="${simpleV}">Lista simple</button><button type="button" class="chip" data-vm="det" aria-pressed="${!simpleV}">Detalle</button>`;
+  $('#list').classList.toggle('simple',simpleV);
+  $('#list').innerHTML=l.length?(simpleV?`<div class="srows">${l.map(o=>openOrd.has(o.id)?`<div class="sopen"><button type="button" class="sclose" data-ro="${esc(o.id)}">▲ Cerrar</button>${ordCard(o)}</div>`:ordRow(o)).join('')}</div>`:l.map(ordCard).join('')):`<div class="empty">${orders.length?'Ningún pedido coincide con el filtro.':'Aún no hay pedidos. Comparte el link de la tienda o agrega uno en «Nuevo pedido».'}</div>`;
  }
  if(tab==='cli'){
   const q=$('#qc').value.trim().toLowerCase(),m={};
@@ -641,6 +656,7 @@ $('#list').addEventListener('change',async e=>{const v=e.target.closest('[data-s
   try{await store.upd(v.dataset.sel,{seller:val})}catch(x){alert('No se pudo guardar el vendedor.');renderAdmin()}return}const s=e.target.closest('[data-st]');if(!s)return;try{await store.upd(s.dataset.st,{status:s.value,['t_'+s.value]:new Date().toISOString()})}catch(x){renderAdmin()}});
 let cfId=null;
 $('#list').addEventListener('click',async e=>{
+ const ro=e.target.closest('[data-ro]');if(ro){const id=ro.dataset.ro;openOrd.has(id)?openOrd.delete(id):openOrd.add(id);return renderAdmin()}
  const w=e.target.closest('[data-wa]');if(w){const o=orders.find(x=>x.id===w.dataset.wa);if(o&&!o['n_'+o.status])try{await store.upd(o.id,{['n_'+o.status]:new Date().toISOString()})}catch(x){}return}
  const p=e.target.closest('[data-pay-t]');if(p){const o=orders.find(x=>x.id===p.dataset.payT);p.disabled=true;try{await store.upd(o.id,{paid:!o.paid,paidAt:o.paid?null:new Date().toISOString()})}catch(x){p.disabled=false}return}
  const ed=e.target.closest('[data-edo]');if(ed)return openEdit(ed.dataset.edo);
@@ -651,6 +667,7 @@ $('#cliList').addEventListener('click',e=>{const a=e.target.closest('[data-find]
 $('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;$('#fS').value=b.dataset.goto;$('#q').value='';showTab('lista')});
 $('#selSum').addEventListener('click',e=>{const b=e.target.closest('[data-self]');if(!b)return;selF=b.dataset.self==='__all'||selF===b.dataset.self?null:b.dataset.self;renderAdmin()});
 $('#selSum').addEventListener('toggle',e=>{selOpen=e.target.open},true);
+$('#vMode').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(!b)return;simpleV=b.dataset.vm==='simple';lsSet('ac-simple',simpleV);openOrd.clear();renderAdmin()});
 $('#fChips').addEventListener('click',e=>{const b=e.target.closest('[data-f2]');if(!b)return;$('#fS').value=b.dataset.f2;renderAdmin()});
 $('#prodList').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const d=b.dataset.day;openDays.has(d)?openDays.delete(d):openDays.add(d);renderAdmin()});
 let cuId=null;
